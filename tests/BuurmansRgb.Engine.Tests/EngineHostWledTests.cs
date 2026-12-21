@@ -97,6 +97,23 @@ public sealed class EngineHostWledTests : IDisposable
         Assert.Equal(1, _store.SaveCount);
     }
 
+    [Fact]
+    public async Task StartAsync_WhenAWledAnsweredBeforeTheHostListened_SavesWhatItTold()
+    {
+        var entry = new WledEntry(_wled.Host, null, null, 0);
+        _store.Settings = EngineSettings.CreateDefault().WithWledDevices([entry]);
+        _provider.Load([entry]);
+        await _lighting.DiscoverAsync(Ct);
+        await Eventually.TrueAsync(() => _provider.Entries.Single().Id == DeviceId);
+        var host = new EngineHost(_store, _lighting, saveDelay: TimeSpan.FromHours(1), wled: _provider);
+
+        await host.StartAsync(Ct);
+        host.Dispose();
+
+        Assert.Equal([new WledEntry(_wled.Host, DeviceId, "WLED-Bureau", 120)], _store.Settings.ReadWledDevices());
+        Assert.Equal(1, _store.SaveCount);
+    }
+
     // The first LED of a DNRGB packet: after the protocol, the timeout and the start index.
     private static RgbColor FirstColor(byte[] packet) => new(packet[4], packet[5], packet[6]);
 }
