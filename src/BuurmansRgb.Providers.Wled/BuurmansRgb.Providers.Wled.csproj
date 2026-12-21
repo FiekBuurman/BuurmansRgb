@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BuurmansRgb.Providers.Wled.Tests" />
+    <!-- The WLED on the loopback that the tests use. -->
+    <InternalsVisibleTo Include="BuurmansRgb.Providers.Wled.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BuurmansRgb.Core\BuurmansRgb.Core.csproj" />
+  </ItemGroup>
+
+</Project>
