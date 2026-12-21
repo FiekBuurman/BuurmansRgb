@@ -12,6 +12,8 @@ namespace BuurmansRgb.Engine.Tests;
 
 public sealed class EngineHostTests : IDisposable
 {
+    private const int SimulatedDeviceCount = 13;
+
     private readonly TempDirectory _directory = new();
     private readonly SimulatedDeviceProvider _simulated = new();
 
@@ -234,7 +236,7 @@ public sealed class EngineHostTests : IDisposable
         await host.StartAsync(Ct);
 
         Assert.Equal(SimulatedDevicesMode.Automatic, simulatedSwitch.Mode);
-        Assert.Equal(12, lighting.Devices.Count);
+        Assert.Equal(SimulatedDeviceCount, lighting.Devices.Count);
     }
 
     // A pc that had real devices, started while OpenRGB is not running: no simulated devices in
@@ -266,7 +268,7 @@ public sealed class EngineHostTests : IDisposable
         using var simulatedSwitch = new SimulatedDevicesSwitch(simulatedDevices, lighting);
         var host = new EngineHost(store, lighting, saveDelay: TimeSpan.FromHours(1), simulatedDevices: simulatedSwitch);
         await host.StartAsync(Ct);
-        Assert.Equal(12, lighting.Devices.Count);
+        Assert.Equal(SimulatedDeviceCount, lighting.Devices.Count);
 
         openRgb.SetDevices(DynamicDeviceProvider.Device("real"));
         await Eventually.TrueAsync(() => lighting.Devices.Select(device => device.Id).SequenceEqual(["real"]));

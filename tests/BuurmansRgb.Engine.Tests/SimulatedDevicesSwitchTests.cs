@@ -7,6 +7,8 @@ namespace BuurmansRgb.Engine.Tests;
 
 public sealed class SimulatedDevicesSwitchTests : IDisposable
 {
+    private const int SimulatedDeviceCount = 13;
+
     private readonly SwitchableDeviceProvider _simulated = SwitchableDeviceProvider.For(new SimulatedDeviceProvider());
 
     // Stands in for OpenRGB: its devices are real ones.
@@ -37,7 +39,7 @@ public sealed class SimulatedDevicesSwitchTests : IDisposable
 
         Assert.Equal(SimulatedDevicesMode.Automatic, _switch.Mode);
         Assert.True(_simulated.IsEnabled);
-        Assert.Equal(12, SimulatedCount());
+        Assert.Equal(SimulatedDeviceCount, SimulatedCount());
     }
 
     // OpenRGB connected with real devices, then gone: this pc has real devices, so no simulated
@@ -105,7 +107,7 @@ public sealed class SimulatedDevicesSwitchTests : IDisposable
         _switch.HadRealDevices = true;
 
         Assert.True(_simulated.IsEnabled);
-        Assert.Equal(12, SimulatedCount());
+        Assert.Equal(SimulatedDeviceCount, SimulatedCount());
     }
 
     // settings.json set it back by hand (or lost the line): the simulated devices come back, until
@@ -122,7 +124,7 @@ public sealed class SimulatedDevicesSwitchTests : IDisposable
 
         Assert.Equal(2, _hadRealDevicesChanges);
         Assert.True(_simulated.IsEnabled);
-        await Eventually.TrueAsync(() => SimulatedCount() == 12);
+        await Eventually.TrueAsync(() => SimulatedCount() == SimulatedDeviceCount);
 
         _openRgb.SetDevices(DynamicDeviceProvider.Device("real"));
         await Eventually.TrueAsync(() => DeviceIds() is ["real"]);
@@ -157,7 +159,7 @@ public sealed class SimulatedDevicesSwitchTests : IDisposable
         status.Change(new ServerStatus(ServerState.Unreachable));
 
         Assert.True(_simulated.IsEnabled);
-        await Eventually.TrueAsync(() => lighting.Devices.Count == 12);
+        await Eventually.TrueAsync(() => lighting.Devices.Count == SimulatedDeviceCount);
     }
 
     // OpenRGB has lamps, which the lighting fetches next: the simulated ones do not show meanwhile.
@@ -225,7 +227,7 @@ public sealed class SimulatedDevicesSwitchTests : IDisposable
         await Eventually.TrueAsync(() => DeviceIds().Contains("real"));
 
         Assert.True(_simulated.IsEnabled);
-        Assert.Equal(12, SimulatedCount());
+        Assert.Equal(SimulatedDeviceCount, SimulatedCount());
     }
 
     [Fact]
@@ -316,7 +318,7 @@ public sealed class SimulatedDevicesSwitchTests : IDisposable
 
         bool InTheEndState() =>
             _simulated.IsEnabled == simulatedShown
-            && SimulatedCount() == (simulatedShown ? 12 : 0)
+            && SimulatedCount() == (simulatedShown ? SimulatedDeviceCount : 0)
             && DeviceIds().Contains("real") == lastWithRealDevice;
 
         // Checked again a moment later, so a list that only passes by on its way does not count.
@@ -337,7 +339,7 @@ public sealed class SimulatedDevicesSwitchTests : IDisposable
         await Eventually.TrueAsync(() => DeviceIds().Contains("real"));
 
         Assert.True(_simulated.IsEnabled);
-        Assert.Equal(12, SimulatedCount());
+        Assert.Equal(SimulatedDeviceCount, SimulatedCount());
     }
 
     private IReadOnlyList<string> DeviceIds() => [.. _lighting.Devices.Select(device => device.Id)];
