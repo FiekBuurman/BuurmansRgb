@@ -25,6 +25,7 @@ public sealed class FakeWled : IDisposable
     private int _ledCount;
     private bool _isReachable = true;
     private bool _isWled = true;
+    private bool _isHanging;
 
     private FakeWled(string name, string mac, int ledCount)
     {
@@ -74,6 +75,12 @@ public sealed class FakeWled : IDisposable
     {
         get { lock (_gate) { return _isWled; } }
         set { lock (_gate) { _isWled = value; } }
+    }
+
+    public bool IsHanging
+    {
+        get { lock (_gate) { return _isHanging; } }
+        set { lock (_gate) { _isHanging = value; } }
     }
 
     public IReadOnlyList<byte[]> Packets
@@ -132,6 +139,11 @@ public sealed class FakeWled : IDisposable
                 {
                     client.Client.LingerState = new LingerOption(true, 0);
                     return;
+                }
+
+                if (IsHanging)
+                {
+                    await Task.Delay(Timeout.Infinite, _stopping.Token);
                 }
 
                 var stream = client.GetStream();

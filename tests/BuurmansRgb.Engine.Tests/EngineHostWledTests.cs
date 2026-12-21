@@ -61,6 +61,30 @@ public sealed class EngineHostWledTests : IDisposable
     }
 
     [Fact]
+    public async Task Poll_WhenAWledComesBack_GetsItsOwnColorAgain()
+    {
+        _store.Settings = EngineSettings.CreateDefault().WithWledDevices([new WledEntry(_wled.Host, null, null, 0)]) with { Color = Orange };
+        using var host = new EngineHost(_store, _lighting, wled: _provider);
+        await host.StartAsync(Ct);
+        await Eventually.TrueAsync(() => _lighting.Devices.Any(device => device.Id == DeviceId));
+        _lighting.SetLighting(DeviceId, lighting => lighting with { Color = Blue });
+        await Eventually.TrueAsync(() => _wled.Packets.Any(packet => FirstColor(packet) == Blue));
+        _wled.IsReachable = false;
+        _time.Advance(WledDeviceProvider.PollInterval);
+        await Eventually.TrueAsync(() => _lighting.Devices.All(device => device.Id != DeviceId));
+        _wled.ClearPackets();
+        _wled.IsReachable = true;
+
+        _time.Advance(WledDeviceProvider.PollInterval);
+
+        await Eventually.TrueAsync(() => _wled.Packets.Any(packet => FirstColor(packet) == Blue));
+        _wled.ClearPackets();
+        _time.Advance(WledDeviceProvider.KeepAliveInterval);
+        await Eventually.TrueAsync(() => _wled.Packets.Count > 0);
+        Assert.All(_wled.Packets, packet => Assert.Equal(Blue, FirstColor(packet)));
+    }
+
+    [Fact]
     public async Task Dispose_AfterAWledWasAdded_SavesIt()
     {
         var host = new EngineHost(_store, _lighting, saveDelay: TimeSpan.FromHours(1), wled: _provider);

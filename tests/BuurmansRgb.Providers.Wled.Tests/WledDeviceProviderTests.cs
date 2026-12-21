@@ -207,6 +207,26 @@ public sealed class WledDeviceProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task Poll_WhenAWledDoesNotAnswerInTime_ShowsItAsNotReachableAndKeepsPolling()
+    {
+        using var provider = TestWledProviders.Create(_time, requestTimeout: TimeSpan.FromMilliseconds(200));
+        provider.Load([new WledEntry(_wled.Host, null, null, 0)]);
+        await provider.DiscoverAsync(Ct);
+        await provider.WhenIdleAsync();
+        _wled.IsHanging = true;
+
+        _time.Advance(WledDeviceProvider.PollInterval);
+        await provider.WhenIdleAsync();
+        var reachableWhileHanging = Assert.Single(provider.Statuses).IsReachable;
+        _wled.IsHanging = false;
+        _time.Advance(WledDeviceProvider.PollInterval);
+        await provider.WhenIdleAsync();
+
+        Assert.False(reachableWhileHanging);
+        Assert.True(Assert.Single(provider.Statuses).IsReachable);
+    }
+
+    [Fact]
     public async Task Poll_WhenTheLedCountAndNameChange_UpdatesTheDeviceAndTheEntry()
     {
         await StartAsync(_wled.Host);
