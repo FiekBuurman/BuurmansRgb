@@ -68,6 +68,17 @@ public sealed class WledDeviceProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task Load_WhenTheSameWledsAreLoadedAgain_AsksNothing()
+    {
+        await StartAsync(_wled.Host);
+
+        _provider.Load(_provider.Entries);
+        await _provider.WhenIdleAsync();
+
+        Assert.Single(_wled.Requests);
+    }
+
+    [Fact]
     public async Task SetLeds_WhenSendingAFrame_SendsItAsDnrgb()
     {
         await StartAsync(_wled.Host);
