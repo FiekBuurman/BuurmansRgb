@@ -36,6 +36,7 @@
     <ProjectReference Include="..\BuurmansRgb.Platform\BuurmansRgb.Platform.csproj" />
     <ProjectReference Include="..\BuurmansRgb.Providers.Simulated\BuurmansRgb.Providers.Simulated.csproj" />
     <ProjectReference Include="..\BuurmansRgb.Providers.OpenRgb\BuurmansRgb.Providers.OpenRgb.csproj" />
+    <ProjectReference Include="..\BuurmansRgb.Providers.Wled\BuurmansRgb.Providers.Wled.csproj" />
   </ItemGroup>
 
 </Project>
