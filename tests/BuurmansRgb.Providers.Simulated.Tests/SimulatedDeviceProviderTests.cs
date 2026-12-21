@@ -60,6 +60,19 @@ public sealed class SimulatedDeviceProviderTests
     }
 
     [Fact]
+    public async Task DiscoverAsync_WhenListingTheSimulatedDevices_HasOneSimulatedWled()
+    {
+        var provider = new SimulatedDeviceProvider();
+
+        var devices = await provider.DiscoverAsync(Ct);
+
+        var wled = Assert.Single(devices, device => device.IsWled);
+        Assert.Equal(("simulated-wled", "WLED achter monitor", DeviceType.LedStrip, 100), (wled.Id, wled.Name, wled.Type, wled.LedCount));
+        Assert.Equal(DeviceSource.Simulated, wled.Source);
+        Assert.Single(wled.Zones);
+    }
+
+    [Fact]
     public async Task DiscoverAsync_KeyboardHasAKeyMapWithEveryKeyOnce()
     {
         var provider = new SimulatedDeviceProvider();
