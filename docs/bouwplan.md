@@ -510,6 +510,432 @@ zoals #36 (een proces waarvan de naam niet te lezen is na drie pogingen overslaa
 ander effect kiezen heft de LED-selectie op); de afronding van taak 4 (#37) en taak 9 (#38) staat
 bij die taken.
 
+## Plan: WLED en schermsync (ambilight)
+
+Doel: LED-strips met WLED achter de monitoren laten meekleuren met wat er op dat scherm staat,
+zoals Hyperion, HyperHDR en SignalRGB dat kunnen. De pc waar het om gaat heeft **twee monitoren
+met elk een eigen WLED**: elke WLED volgt zijn eigen scherm, met zijn eigen indeling van LED's
+en zijn eigen kleuren. Dat is de harde eis; alles hieronder is daarop ingericht.
+
+Het plan is in vijf delen geknipt, elk een eigen branch en PR, in deze volgorde. Na deel 1 werkt
+WLED als gewoon apparaat met alle bestaande effecten; schermsync komt pas daarna. Het plan is op
+21-12-2026 met de gebruiker doorgelopen; de besluiten (V1–V21) staan onderaan in "Besluiten" en
+zijn hieronder verwerkt.
+
+| Deel | Branch | Wat | Hangt af van |
+| --- | --- | --- | --- |
+| 1 | `wled-koppeling` | WLED als apparaat: toevoegen op adres, kleuren sturen, bereikbaarheid | – |
+| 2 | `schermsync-meting` | Meting met Desktop Duplication: geheugen en snelheid, binnen of buiten de engine | – (kan naast deel 1) |
+| 3 | `schermsync` | Schermopname per monitor en het effect Scherm, eerst met indeling in `settings.json` | 1 en 2 |
+| 4 | `schermsync-indeling` | De indeling van de LED's rond het scherm instellen in de app | 3 |
+| 5 | `wled-zoeken` | WLED's zoeken op het netwerk (mDNS) | 1 (los van 2–4, mag later) |
+
+Wat bewust buiten dit plan valt en naar `docs/ideas.md` gaat: zwarte balken herkennen, HDR met
+tonemapping (beide monitoren staan in SDR), andere apparaten (kast, toetsenbord) de gemiddelde
+schermkleur laten volgen, WLED via USB (Adalight), WLED-segmenten als aparte zones, kleurcorrectie
+per WLED en herkennen dat een ander programma dezelfde WLED aanstuurt.
+
+### Uitgangspunten
+
+- **WLED is een provider, geen apart programma.** Een nieuw project `BuurmansRgb.Providers.Wled`
+  met een `IDeviceProvider` (en `IDynamicDeviceProvider` voor komen en gaan). Een WLED is dan
+  een `RgbDevice` van type `LedStrip` zoals elk ander: helderheid, aan en uit, scènes, pauzeren,
+  knipperen en alle effecten werken er vanzelf op.
+- **De engine stuurt alleen, hij luistert niet (V5).** De provider doet uitgaand HTTP (de
+  JSON-API van WLED, om het apparaat te leren kennen) en uitgaand UDP (de kleuren). Er gaat geen
+  poort open op de pc. De afspraak bij de brug naar Home Assistant in `docs/ideas.md` is daarom
+  aangescherpt: de engine luistert niet op het netwerk; uitgaand verkeer naar apparaten die je
+  zelf toevoegde mag, zoals de provider van OpenRGB al via TCP praat.
+- **Kleuren via UDP realtime, protocol DNRGB** (poort `udpport` uit `/json/info`, standaard
+  21324). Byte 1 is de time-out in seconden: daarna gaat WLED terug naar zijn eigen effect. Dat
+  is precies wat we willen als de engine stopt of vastloopt. DNRGB heeft een startindex, dus
+  strips boven de 489 LED's gaan in meer pakketjes. Overwogen en niet gekozen: DDP (poort 4048;
+  de terugval-time-out stel je dan in WLED zelf in, niet vanuit ons) en E1.31 via OpenRGB (moet
+  je met de hand in OpenRGB instellen, zonder naam, MAC of LED-aantal van het apparaat).
+- **Bijhouden (keepalive).** De engine stuurt een frame dat niets verandert niet opnieuw en zet bij
+  een statische kleur de render-timer stil. Voor WLED zou de strip dan na de time-out terugvallen.
+  Daarom stuurt de WLED-provider zelf het laatste frame elke seconde opnieuw (time-out 2 s),
+  zolang er een frame is; dat kost een paar honderd bytes per seconde per WLED.
+- **Uit is zwart, stoppen is loslaten (V8, V9).** Zet je een WLED uit in BuurmansRgb, of kies je
+  "Alles uit" of pauzeren met uitzetten, dan stuurt de engine zwart en houdt dat vast, zoals bij
+  elke lamp. Stopt de engine (afsluiten, crash, pc uit), dan komt er niets meer en gaat de WLED
+  na 2 s terug naar zijn eigen effect of preset; een strip blijft nooit op een oude kleur hangen.
+- **Helderheid van WLED zelf (V13, V17).** De WLED-documentatie zegt niet zeker of de eigen
+  helderheid van WLED ook geldt voor de kleuren die wij sturen. De handtest van deel 1 kijkt dat
+  na. Telt hij mee, dan zet de provider bij elk verbinden de helderheid in de WLED op 100 %
+  (`{"bri":255}` naar `/json/state`), zodat alleen de helderheid van BuurmansRgb telt. Hij zet
+  hem niet terug, ook niet bij afsluiten; de handleiding zegt dat het eigen effect van de WLED
+  daarna op 100 % draait. Telt hij niet mee, dan wijzigt BuurmansRgb niets in de WLED.
+- **Een WLED die niet bereikbaar is, blijft zichtbaar (V12, V16).** De engine bewaart per
+  toegevoegde WLED het adres, het id, de naam en het LED-aantal van het laatste contact. Is hij
+  niet bereikbaar, dan staat hij niet in de apparatenlijst van de verlichting (geen "offline"
+  apparaten in `LightingController`), maar wel in een aparte lijst met WLED's en hun status die
+  `IEngineApi` aan de app geeft. De app toont hem op Apparaten als grijze kaart "Niet bereikbaar"
+  met **Weghalen**. Hij telt niet mee in "x van y aan" bij Hele huis en staat niet in de
+  keuzelijst op Kleur. Zijn kleur, effect en schermindeling blijven bewaard en gelden weer als hij
+  terugkomt. Dit geldt alleen voor WLED; een apparaat van OpenRGB verdwijnt zoals nu.
+- **Herkennen aan het MAC-adres.** Id van het apparaat: `wled:<mac>` (uit `/json/info`, zonder
+  dubbele punten). Verandert het IP-adres via DHCP, dan blijven kleuren, scènes en de
+  schermindeling bij het apparaat. Het adres (IP of hostnaam) is alleen hoe we hem bereiken.
+- **Elke WLED kiest zijn eigen monitor.** De schermindeling hoort bij het apparaat, niet bij de
+  monitor: per WLED een monitor, LED's per zijde, beginhoek, richting en diepte. Twee WLED's op
+  dezelfde monitor (bijv. links en rechts) kan dus ook; de opname van die monitor wordt gedeeld.
+- **Het effect heet Scherm en is er alleen voor WLED (V10, V14).** De tegel Scherm staat op de
+  pagina Kleur alleen bij een WLED-apparaat, ook bij de gesimuleerde WLED. Een `RgbDevice` krijgt
+  daarvoor een eigenschap die zegt dat het een WLED is, los van `Source`, want de gesimuleerde
+  WLED is gesimuleerd én een WLED. Andere apparaten het scherm laten volgen is een later idee
+  (V4). "Ambilight" is een merknaam van Philips en komt niet in de app.
+- **Opnemen alleen als het nodig is.** De schermopname loopt alleen zolang minstens één apparaat
+  het effect Scherm heeft, aan staat en de verlichting niet gepauzeerd is. Een monitor die geen
+  WLED volgt, wordt niet opgenomen. Bij vergrendelen pauzeert de engine al, dus dan stopt ook de
+  opname.
+- **De engine blijft altijd onder de 60 MB (V3).** Ook met Scherm aan. Brengt Direct3D de engine
+  daarboven (de meting van deel 2 wijst het uit), dan komt de opname in een eigen proces dat de
+  engine alleen start zolang Scherm op een WLED staat, met een eigen budget: < 80 MB en < 3 % van
+  één kern met twee monitoren op 30 fps.
+- **Schermbeeld blijft op de pc.** Er gaan alleen LED-kleuren de deur uit, naar de WLED's die je
+  zelf toevoegde. Geen beelden in logbestanden, instellingen of het voorbeeld van de app.
+- **Testen zonder hardware.** Een nep-WLED (kleine HTTP-server voor `/json/info` en
+  `/json/state`, en een UDP-ontvanger) in `tests/BuurmansRgb.Providers.Wled.Testing`, zoals de
+  nep-OpenRGB-server, en een nepbron voor schermbeelden. In de app een gesimuleerde WLED bij de
+  nep-apparaten ("WLED achter monitor", 100 LED's) in `Providers.Simulated`, zodat je Scherm en
+  de editor ziet zonder echte WLED (V18). Echte WLED's en echte monitoren test de gebruiker zelf.
+
+### Architectuur na dit plan
+
+```text
+                 ┌───────────────────────────────┐
+                 │  BuurmansRgb.UI (WPF)         │  WLED toevoegen, effect Scherm, indeling
+                 └───────────────┬───────────────┘
+                                 │ named pipe
+┌────────────────────────────────▼─────────────────────────────────────┐
+│  BuurmansRgb.Engine                                                  │
+│   Render-loop ── effect Scherm leest het laatste kleine beeld        │
+│        │                 ▲ per monitor                               │
+│        │      ┌──────────┴──────────────┐                            │
+│        │      │ Schermopname (deel 2/3: │  Desktop Duplication,      │
+│        │      │ in de engine of eigen   │  verkleind op de GPU       │
+│        │      │ proces, zie de meting)  │                            │
+│        │      └─────────────────────────┘                            │
+│   ┌────▼───────────┐ ┌────────────────────┐ ┌──────────────────────┐ │
+│   │ Providers.     │ │ Providers.OpenRgb  │ │ Providers.Wled       │ │
+│   │ Simulated      │ │                    │ │ HTTP /json/info, UDP │ │
+│   └────────────────┘ └────────────────────┘ └──────────┬───────────┘ │
+└────────────────────────────────────────────────────────┼─────────────┘
+                                                         │ wifi/LAN, UDP 21324
+                                    WLED monitor 1 · WLED monitor 2
+```
+
+Nieuwe en gewijzigde onderdelen:
+
+| Onderdeel | Project | Wat |
+| --- | --- | --- |
+| `WledDeviceProvider` | `Providers.Wled` (nieuw) | Apparaten uit de lijst met adressen, `/json/info` lezen, DNRGB-pakketjes, keepalive, bereikbaarheid |
+| `WledPacket` | `Providers.Wled` | Frame → één of meer DNRGB-pakketjes, zonder allocaties (vooraf gemaakte buffers) |
+| WLED-lijst | `Contracts`, `Engine` | De toegevoegde WLED's met adres, naam, LED-aantal en of ze bereikbaar zijn; toevoegen, proberen en weghalen via `IEngineApi` |
+| Gesimuleerde WLED | `Providers.Simulated` | "WLED achter monitor" met 100 LED's, zodat Scherm zonder hardware te zien is |
+| `ScreenFrame` | `Core` | Een klein RGB-beeld van één monitor (bijv. 64 × 36), met tijdstip |
+| `ScreenLayout` | `Core` | LED's per zijde (boven, rechts, onder, links), beginhoek, richting, gat onderaan voor de voet, diepte in % |
+| `ScreenMapper` | `Effects` | Beeld + indeling → kleur per LED (gemiddelde van het stuk rand bij elke LED) |
+| `ScreenSyncEffect` | `Effects` | `IEffect` die het laatste beeld van zijn monitor ophaalt en met `ScreenMapper` en vloeiing (tijdconstante) de LED's vult |
+| `IScreenFrameSource` | `Core` | Levert het laatste beeld per monitor; een nepversie voor tests |
+| Schermopname | `BuurmansRgb.Capture` (nieuw) of eigen exe | Desktop Duplication per monitor, verkleinen op de GPU, monitoren herkennen |
+| Effect "Scherm" | `EffectCatalog`, `Contracts` | Nieuw effect-id; de indeling per apparaat in de verlichting van het apparaat |
+
+`Core` blijft vrij van hardware en IPC: `ScreenFrame`, `ScreenLayout` en `IScreenFrameSource` zijn
+gewone modellen; de echte opname zit in een eigen project dat alleen de engine (of de eigen exe)
+gebruikt.
+
+### Deel 1 – WLED-koppeling (`wled-koppeling`)
+
+**Opdracht:** Bouw `BuurmansRgb.Providers.Wled`. De engine leest een lijst uit `settings.json`
+(`wledDevices`: per WLED `host`, en na het eerste contact `id`, `name` en `ledCount`). Per adres
+haalt de provider `/json/info` op: `name`, `mac`, `leds.count`, `udpport` en `ver`. Elk
+bereikbaar apparaat wordt een `RgbDevice` (`wled:<mac>`, type `LedStrip`, één zone met
+`leds.count` LED's, `Source = Hardware`, gemerkt als WLED). Twee adressen met hetzelfde MAC-adres
+zijn één WLED. `SetLeds` stuurt DNRGB-pakketjes met time-out 2 s en houdt per apparaat het
+laatste frame bij voor de keepalive (elke seconde, alleen zolang er een frame is). Elke 30 s
+vraagt de provider `/json/info` opnieuw op; komt een apparaat terug, gaat het weg of verandert het
+LED-aantal, dan meldt hij `DevicesChanged` en werkt hij `name` en `ledCount` in `settings.json`
+bij. Uit, "Alles uit" en pauzeren met uitzetten: zwart, vastgehouden. Afsluiten: niets meer
+sturen, zodat WLED na 2 s terugvalt op zijn eigen effect.
+
+De helderheid in de WLED zelf: kijk in de handtest na of die meetelt (een WLED op 50 % en
+BuurmansRgb op 100 %: is de strip vol of half?). Alleen als hij meetelt, zet de provider bij elk
+verbinden `{"bri":255}` op `/json/state`, zonder terugzetten (zie de uitgangspunten).
+
+Op de pagina Apparaten komt naast "Hoe komt een apparaat erbij?" de link **WLED toevoegen**, in
+dezelfde linkstijl. Die opent een klein venster met een veld voor het adres (IP-adres of
+hostnaam, bijv. `wled-bureau.local`) en **Toevoegen**, dat eerst `/json/info` probeert en zegt wat
+het vond ("WLED-Bureau, 120 LED's") of waarom het niet lukt. De kaart van een WLED krijgt
+**Weghalen**. Een WLED die niet bereikbaar is, staat als grijze kaart "Niet bereikbaar" met
+alleen Weghalen; hij telt niet mee bij Hele huis en staat niet op Kleur. Daarvoor krijgt
+`IEngineApi` methodes om de WLED-lijst met status te lezen, een adres te proberen, toe te voegen en
+weg te halen, en een event als die lijst verandert. Bij de nep-apparaten komt de gesimuleerde
+WLED (zonder Weghalen; hij volgt de schakelaar "Gesimuleerde apparaten tonen"). UI-teksten in
+`Strings.resx`, in de toon van `design/DESIGN.md` § 8.
+
+**Acceptatie:**
+
+- [ ] Een WLED toevoegen op IP-adres of hostnaam via "WLED toevoegen" op Apparaten laat hem
+  verschijnen met de naam en het LED-aantal van WLED; een adres zonder WLED geeft een nette
+  melding; hetzelfde apparaat twee keer toevoegen (IP en hostnaam) geeft één WLED
+- [ ] Statische kleur, helderheid, aan en uit, Regenboog en knipperen werken op de WLED, ook als
+  de kleur minutenlang niet verandert (keepalive), en ook voor een strip van meer dan 489 LED's
+- [ ] Uitzetten en "Alles uit" maken de strip zwart en houden dat vast
+- [ ] Engine afsluiten: de WLED gaat binnen een paar seconden terug naar zijn eigen effect
+- [ ] WLED uit het stopcontact: hij wordt een grijze kaart "Niet bereikbaar" die niet meetelt bij
+  Hele huis; terug in het stopcontact: binnen 30 s weer gewoon, met zijn kleur, zonder herstart
+  van de engine; een ander IP-adres met hetzelfde MAC-adres geeft geen nieuw apparaat
+- [ ] Weghalen werkt op een bereikbare en op een grijze kaart, en haalt hem uit `settings.json`
+- [ ] Twee WLED's tegelijk krijgen elk hun eigen kleur
+- [ ] De gesimuleerde WLED staat bij de nep-apparaten
+- [ ] Handtest helderheid gedaan en de uitkomst (wel of niet op 100 % zetten) gebouwd en in
+  `hardware.md` genoteerd
+- [ ] Tests met de nep-WLED: pakketopbouw (DNRGB, splitsen, startindex), keepalive en
+  bereikbaarheid met een nepklok, zwart bij uit, één WLED bij hetzelfde MAC-adres, 0 allocaties
+  per frame in `SetLeds`
+- [ ] Gemeten: CPU en geheugen van de engine met twee nep-WLED's, statisch en Regenboog op
+  30 fps, binnen het prestatiebudget
+- [ ] `handleiding.md` (WLED toevoegen, een vast IP-adres of de `.local`-naam, wat er over het
+  netwerk gaat, één programma per WLED, de helderheid van WLED), `ontwikkelaars.md` (de nep-WLED,
+  handtest) en `hardware.md` (de eigen WLED's) bijgewerkt
+
+### Hoe Hyperion en HyperHDR het scherm opnemen (onderzoek 21-12-2026)
+
+Uitgezocht in de broncode van Hyperion.ng (`libsrc/grabber/dda/DDAGrabber.cpp`, na 2.2.1) en
+HyperHDR (`sources/grabber/windows/DX/DxGrabber.cpp`, master van 20-12-2026), in hun
+changelogs, en in de documentatie van Microsoft. Ter vergelijking: OBS en Sunshine.
+
+| | Hyperion.ng | HyperHDR |
+| --- | --- | --- |
+| Opname op Windows | Desktop Duplication (`DuplicateOutput`, alleen BGRA8), sinds 2.1.0 de aanbevolen grabber; de oude DirectX9-grabber (`GetFrontBufferData`) is afgeschreven; Qt/GDI (`BitBlt`) als terugval | Alleen Desktop Duplication, via `DuplicateOutput1` |
+| Verkleinen | Op de GPU: Direct2D `DrawBitmap` (lineair) naar een kleine textuur, standaard 1/8 van de resolutie | Op de GPU: `GenerateMips` en dan het mipniveau dat past (max. 512 px breed) |
+| HDR | Niet; Windows geeft een SDR-beeld, vaak flets (daarvoor `saturationGain` en `brightnessGain`); open melding over flikkeren in HDR (#2042) | Herkent een HDR-monitor (kleurruimte `G2084_P2020`), neemt op in FP16 of 10 bit en zet het met een pixelshader om naar SDR (PQ naar 200 nits) |
+| Fouten | `ACCESS_LOST` en `INVALID_CALL`: opname opnieuw; `ACCESS_DENIED` (UAC): elke 2 s opnieuw proberen; `DEVICE_REMOVED`: nieuw Direct3D-apparaat | `ACCESS_LOST` en `INVALID_CALL`: alles opnieuw na 1 s |
+| Snelheid | Timer, standaard 10 fps (tot 144); `AcquireNextFrame` met 20 ms | Timer, standaard 20 fps (tot 120); `AcquireNextFrame(0)`, geen nieuw beeld = het vorige opnieuw |
+| Muis | Komt niet in het beeld | Komt niet in het beeld |
+| Kleur per LED | Elke LED een rechthoek in fracties van het beeld; gemiddelde (standaard), wortel van het kwadratisch gemiddelde of dominante kleur | Zelfde rechthoeken; gemiddelde in lineair licht (eerst sRGB terugrekenen) |
+| Vloeiing | 150 ms, 25 Hz | 150 ms, 50 Hz, met een filter tegen flikkeren |
+| Zwarte balken | Ja (vier soorten) | Ja (vier soorten) |
+| Twee monitoren, elk een eigen strip | **Nee**: één opname voor het hele programma, gedeeld door alle instanties. Omweg: "All Displays" maakt één breed beeld en elke instantie neemt de helft | **Nee**: zelfde beperking. Omweg: "multi-monitor" plakt de monitoren van één videokaart naast elkaar en elke instantie neemt de helft |
+
+Geen van beide gebruikt Windows.Graphics.Capture. OBS kiest standaard ook Desktop Duplication en
+valt alleen terug op Windows.Graphics.Capture als de monitor aan een andere videokaart hangt dan
+waar het programma op draait (laptops met twee videokaarten). Sunshine gebruikt Desktop
+Duplication als hoofdroute. Geen van de projecten noemt cijfers voor CPU of geheugen.
+
+**Wat het beste is voor BuurmansRgb:**
+
+- **Desktop Duplication, via `DuplicateOutput1`.** Bewezen bij Hyperion, HyperHDR, OBS en Sunshine,
+  vanaf Windows 10. Het levert alleen een beeld als er iets veranderde, de muis komt er niet in, en
+  het kan HDR goed opnemen. Windows.Graphics.Capture is hier niet nodig: het helpt alleen bij
+  laptops met twee videokaarten, vraagt Windows 11 om de gele rand weg te laten, en zou de engine
+  laten overstappen op een Windows-SDK-doel met een projectie van zo'n 23 MB (niet officieel
+  gemeten). Een terugval met Windows.Graphics.Capture is een later idee.
+- **Eén duplicatie per monitor, elk een eigen beeld.** Daarmee doen we het beter dan Hyperion en
+  HyperHDR voor de eis van twee WLED's met elk een eigen scherm: geen breed samengevoegd beeld,
+  monitoren met een andere resolutie of verversing lopen los van elkaar, en een monitor die
+  wegvalt, raakt de andere niet. Het Direct3D-apparaat maken we op de videokaart waar de monitor
+  aan hangt (anders `DXGI_ERROR_UNSUPPORTED`). Windows staat per sessie hooguit vier programma's
+  toe die tegelijk dupliceren; draaien OBS of Hyperion mee, dan kan dat op zijn.
+- **Verkleinen met `GenerateMips`, zoals HyperHDR.** De textuur met mipmaps heeft de vlaggen render
+  target, shader resource en `GENERATE_MIPS` nodig, anders gebeurt er stil niets. Alleen een klein
+  mipniveau (bijv. 1920 × 1080 → niveau 5, 60 × 33) gaat naar de CPU: een paar KB per beeld.
+- **Alleen SDR.** Beide monitoren staan in SDR (V2), dus deel 3 vraagt alleen BGRA8, zoals
+  Hyperion. Op een HDR-monitor zet Windows het beeld dan om en kan het flets zijn. Opnemen in FP16
+  met een shader die omzet naar SDR, zoals HyperHDR, is een later idee (staat in `docs/ideas.md`).
+- **Kleur per LED zoals HyperHDR:** het gemiddelde van de rechthoek in lineair licht, met 150 ms
+  vloeiing. Dominante kleur en zwarte balken zijn latere ideeën.
+- **Fouten zoals Hyperion:** `ACCESS_LOST` en `INVALID_CALL` opnieuw opzetten, `ACCESS_DENIED`
+  (UAC-vraag) elke 2 s opnieuw proberen, `DEVICE_REMOVED` een nieuw apparaat. Geen nieuw beeld
+  betekent het vorige houden.
+- **Interop:** CsWin32 maakt bij het bouwen alleen de COM-interfaces die we gebruiken, zonder pakket
+  dat meegaat. Vortice.Direct3D11 en Vortice.DXGI zijn het alternatief: klein (~1,5 MB), bijgehouden
+  en voor .NET 10. Silk.NET en TerraFX zijn te groot voor wat we nodig hebben.
+- **Open: in de engine of in een eigen proces.** Niemand noemt wat een Direct3D-apparaat aan
+  geheugen kost; dat moet de meting uitwijzen. De regel staat vast: de engine blijft altijd onder
+  de 60 MB (V3), anders een eigen proces. Maak het apparaat met
+  `D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS`, zodat de driver (bij NVIDIA
+  gezien) geen eigen threadpool start.
+
+### Deel 2 – Meting schermopname (`schermsync-meting`)
+
+**Opdracht:** Bouw een klein proefprogramma in `Ai-work\adhoc\BuurmansRgb\` (niet in de repo) met
+de aanpak hierboven: per monitor een duplicatie via `DuplicateOutput1` (BGRA8), verkleinen met
+`GenerateMips` en alleen een klein mipniveau terug naar de CPU. Bouw het met CsWin32; lukt dat
+niet binnen een dag, dan met Vortice.
+
+De meting draait op de pc met de twee monitoren, en dat is niet de ontwikkel-pc (V19): de agent
+levert het proefprogramma als zelfstandige exe (self-contained, geen .NET nodig) met een
+meetscript, en de gebruiker draait dat zelf en levert de uitvoer aan. Het script schrijft alles
+naar één tekstbestand en vraagt de gebruiker met korte stappen om de situaties hieronder na te
+spelen. Op de ontwikkel-pc test de agent alleen dat het programma werkt (één monitor is genoeg).
+
+Wat het meet, elke monitor opgenomen op 30 en 60 fps:
+
+- CPU, GPU en working set, en vooral wat het maken van het Direct3D-apparaat kost aan geheugen
+  (private working set voor en na); en hoeveel daarvan terugkomt als je het apparaat weer
+  opruimt;
+- vertraging van beeld tot kleur (bijv. een venster dat wisselt van zwart naar wit en de tijd tot
+  het kleine beeld wit is);
+- gedrag bij een game op volledig scherm (ook op Windows 11 24H2, waar OBS problemen meldt), bij
+  een UAC-vraag, bij het wisselen van resolutie en bij een monitor die uit of los gaat;
+- een video met DRM (zwart beeld);
+- hoe we een monitor stabiel herkennen na een herstart of als Windows de nummers wisselt (het
+  apparaatpad van `DisplayConfig`, niet `\\.\DISPLAY1`), en hoe we hem een leesbare naam geven.
+
+Kies op basis daarvan: (a) CsWin32 of Vortice; (b) de opname **in de engine** of in een **eigen
+proces** dat de engine alleen start zolang het effect Scherm aan staat en dat de kleine beelden via
+een pipe aan de engine geeft (zoals de instellingen-app een apart proces is). De regel (V3): blijft
+de engine met Direct3D erin onder de 60 MB, dan in de engine; anders een eigen proces met een
+budget van < 80 MB en < 3 % van één kern. Verwachting vooraf: een eigen proces.
+
+**Acceptatie:**
+
+- [ ] Proefprogramma en meetscript geleverd; de gebruiker heeft ze op de pc met twee monitoren
+  gedraaid
+- [ ] Metingen en keuze (a) en (b) met reden in `ontwikkelaars.md` onder "Metingen"
+- [ ] Bewezen dat twee monitoren tegelijk elk hun eigen beeld leveren, ook met een verschillende
+  resolutie of verversingsfrequentie
+- [ ] Wat met een game op volledig scherm en DRM wel en niet werkt, staat erbij; wat niet werkt en
+  later kan, gaat naar `docs/ideas.md`
+- [ ] Deel 3 hieronder bijgewerkt met de keuze
+
+### Deel 3 – Schermsync (`schermsync`)
+
+**Opdracht:** Bouw de schermopname volgens de keuze van deel 2 en het effect **Scherm**. Per
+monitor die door minstens één apparaat gevolgd wordt, loopt één opname die steeds het laatste
+kleine beeld (`ScreenFrame`) klaarzet. Het effect Scherm op een apparaat heeft een
+`ScreenLayout`: welke monitor, hoeveel LED's boven, rechts, onder en links, de hoek waar LED 1
+zit, met of tegen de klok in, een gat onderaan (voet van de monitor) en de diepte van de rand die
+telt (standaard 10 % van het beeld). `ScreenMapper` maakt daar per frame een kleur per LED van
+(het gemiddelde van zijn stuk rand in lineair licht, zoals HyperHDR);
+`ScreenSyncEffect` vloeit dat met een tijdconstante (standaard 150 ms) zodat het niet flikkert, en
+zet bijna-zwart op zwart. Helderheid, pauze en aan en uit van de engine gelden zoals bij elk
+effect.
+
+De tegel Scherm staat op Kleur alleen bij een WLED, ook de gesimuleerde (V14, V18). In deze fase
+staat de indeling in `settings.json` bij de verlichting van het apparaat (onder `screen`); de
+engine pikt een wijziging daar live op, zodat je de sync al met de hand kunt instellen en testen.
+Op de pagina Kleur kies je alleen het effect en de monitor; de editor komt in deel 4 (V11). Een
+gedeelde scène met Scherm werkt op een andere pc zoals elk apparaat: een WLED die er niet is, telt
+niet; een monitor die er niet is, maakt de WLED zwart met de melding hieronder (V21).
+De engine begint en stopt de opname zelf: bij het eerste apparaat met Scherm, bij het laatste dat
+het verlaat, bij pauze en hervatten. Een monitor die weg is: de apparaten die hem volgen worden
+zwart, met een melding in de app ("Monitor 'DELL U2723QE' niet gevonden"); komt hij terug, dan
+gaat het vanzelf weer. Opname kwijt (game, UAC, resolutie): opnieuw beginnen zonder melding,
+volgens de foutafhandeling onder "Hoe Hyperion en HyperHDR het scherm opnemen".
+
+**Acceptatie:**
+
+- [ ] Twee WLED's op twee monitoren volgen elk hun eigen scherm: een rood venster op monitor 1 en
+  een blauw op monitor 2 kleurt alleen de strip van die monitor, aan de kant waar het venster staat
+- [ ] Twee apparaten op dezelfde monitor gebruiken één opname
+- [ ] De tegel Scherm staat alleen bij WLED's (ook de gesimuleerde), niet bij andere apparaten
+- [ ] De engine blijft met Scherm aan onder de 60 MB; met een eigen proces haalt dat proces zijn
+  budget (< 80 MB, < 3 % van één kern met twee monitoren op 30 fps)
+- [ ] Geen apparaat met Scherm, of gepauzeerd of vergrendeld: er loopt geen opname (geen
+  Direct3D-apparaat, geen eigen proces)
+- [ ] Resolutie wisselen, een game op volledig scherm starten en stoppen en een monitor uit- en
+  aanzetten: de sync gaat daarna vanzelf verder
+- [ ] Scènes bewaren en laden het effect Scherm met de indeling; een scène "Ambilight" kan beide
+  WLED's tegelijk aanzetten
+- [ ] Tests zonder scherm: `ScreenMapper` met vaste beelden (elke zijde, beginhoek, richting,
+  gat, ongelijke aantallen), vloeiing met een nepklok, starten en stoppen van de opname, 0
+  allocaties per frame in het effect
+- [ ] Gemeten en genoteerd: CPU en geheugen van de engine (en van het eigen proces) met twee
+  monitoren op 30 en 60 fps; de engine blijft zonder Scherm binnen het prestatiebudget
+- [ ] `handleiding.md` (Scherm gebruiken, de indeling in `settings.json` tot deel 4, wat niet
+  werkt: DRM, een monitor in HDR-stand), `ontwikkelaars.md` en de README (één regel en een
+  schermafbeelding) bijgewerkt
+
+### Deel 4 – Indeling instellen in de app (`schermsync-indeling`)
+
+**Opdracht:** Bij het effect Scherm op de pagina Kleur een editor voor de indeling volgens
+`design/DESIGN.md`: een rechthoek als monitor met de LED's eromheen, − en + per zijde, de
+beginhoek en richting, het gat onderaan, de diepte als schuif en de vloeiing als keuze uit
+**Vlot**, **Normaal** en **Rustig** (bijv. 80, 150 en 300 ms; Normaal is de standaard). Meer
+knoppen komen er niet (V15): gemiddelde in lineair licht en bijna-zwart op zwart liggen vast, en
+kleurcorrectie is een later idee. Wat over is of tekortkomt ten
+opzichte van het LED-aantal staat er direct bij ("Nog 6 LED's niet ingedeeld"). Twee hulpmiddelen
+om de strip te vinden: **LED 1 laten oplichten** (de eerste LED wit, de rest donker, en daarna
+een LED die langs de strip loopt, zodat je beginhoek en richting ziet) en **Monitoren
+herkennen** (een groot nummer op elk scherm, zoals Windows dat doet). Het voorbeeld van de app
+toont de LED-kleuren rond de rechthoek, nooit het schermbeeld zelf.
+
+**Acceptatie:**
+
+- [ ] De indeling van beide WLED's is helemaal in de app in te stellen, zonder `settings.json`
+- [ ] Een wijziging is binnen 100 ms op de strip te zien
+- [ ] Met LED 1 laten oplichten en Monitoren herkennen kan iemand zonder uitleg de juiste
+  beginhoek, richting en monitor kiezen (handtest door de gebruiker)
+- [ ] Met het toetsenbord en een schermlezer te bedienen, zoals de rest van de app
+- [ ] Tests voor het viewmodel van de editor; schermafbeelding in `docs/images/` en
+  `handleiding.md` bijgewerkt
+
+### Deel 5 – WLED zoeken op het netwerk (`wled-zoeken`)
+
+**Opdracht:** In het venster "WLED toevoegen" van deel 1, naast het adresveld, een knop
+**Zoeken** die WLED's op het lokale netwerk vindt via mDNS (WLED meldt zich als `_wled._tcp`;
+nakijken op een echt apparaat). Het deel blijft in het plan (V7), ook al werkt een `.local`-naam
+of een vast IP-adres zonder zoeken. Het zoeken gebeurt in de
+instellingen-app, alleen als je op de knop drukt, zodat de engine geen multicast hoeft te
+ontvangen. Gevonden apparaten die nog niet zijn toegevoegd, staan in een lijstje met
+**Toevoegen**. Het adres dat bewaard wordt, is de hostnaam (`<naam>.local`) of het IP-adres, naar
+keuze.
+
+**Acceptatie:**
+
+- [ ] Beide WLED's thuis worden gevonden en zijn met één klik toe te voegen
+- [ ] Een vraag van de Windows Firewall bij het zoeken is uitgelegd in `handleiding.md`, of
+  blijft weg
+- [ ] Tests met een nep-mDNS-antwoord
+
+### Risico's van dit plan
+
+| Risico | Gevolg | Aanpak |
+| --- | --- | --- |
+| Direct3D in de engine | Geheugen van de engine boven het budget, ook na het stoppen van de opname | Meten in deel 2; zo nodig een eigen proces dat alleen draait met het effect Scherm |
+| Game op volledig scherm of UAC-vraag | Desktop Duplication verliest de opname (`ACCESS_LOST`) | Opnieuw beginnen; in deel 2 per situatie vastleggen wat werkt |
+| Beschermde video (DRM) | Zwart beeld, strip gaat uit | Niet op te lossen; uitleggen in `handleiding.md` |
+| Monitor in HDR-stand | Kleuren flets of te fel | Beide monitoren thuis staan in SDR (V2); de handleiding noemt het, tonemapping is een later idee |
+| Wifi | Haperen of een gemist frame | UDP verdraagt een gemist pakket; vloeiing dempt het; aanraden: de WLED op 2,4 GHz met goed bereik of ethernet |
+| Stroombegrenzing van WLED (ABL) | Bij veel wit dimt de strip zelf | Uitleggen; geen eigen begrenzing in de engine |
+| Eigen helderheid van WLED | De strip is dubbel gedimd | Handtest in deel 1; telt hij mee, dan bij verbinden op 100 % (V13, V17) |
+| WLED-instellingen | "Receive UDP realtime" uit of een andere poort | `udpport` uit `/json/info`; een melding als WLED niet in realtime gaat (`live` in `/json/info`) |
+| Iets anders stuurt de WLED ook (Hyperion, SignalRGB, Home Assistant) | Kleuren springen heen en weer | De handleiding zegt: één programma per WLED. Herkennen is een later idee (V20) |
+| Monitornummers van Windows wisselen | Strip volgt het verkeerde scherm | Monitor herkennen aan zijn apparaatpad, niet aan het nummer (deel 2) |
+| Meting niet op de ontwikkel-pc | De agent kan de cijfers niet zelf halen | Proefprogramma als zelfstandige exe met meetscript; de gebruiker draait het (V19) |
+
+### Besluiten (doorgelopen met de gebruiker op 21-12-2026)
+
+1. De WLED's hangen aan wifi of ethernet; USB (Adalight) is een later idee (V1).
+2. Beide monitoren staan in SDR; HDR is een later idee (V2).
+3. De engine blijft altijd onder de 60 MB; anders komt de opname in een eigen proces met een eigen
+   budget (V3).
+4. Andere apparaten het scherm laten volgen is een later idee (V4).
+5. De WLED-provider zit in de engine en stuurt alleen; de engine luistert niet op het netwerk (V5).
+6. Een WLED voeg je toe op de pagina Apparaten, met de link "WLED toevoegen" (V6).
+7. Zoeken op het netwerk blijft als deel 5 (V7).
+8. Stopt de engine, dan gaat de WLED na 2 s terug naar zijn eigen effect (V8).
+9. Uit en "Alles uit" sturen zwart en houden dat vast (V9).
+10. Het effect heet Scherm (V10).
+11. Deel 3 eerst met de indeling in `settings.json`, de editor in deel 4 (V11).
+12. Een WLED die niet bereikbaar is, blijft als grijze kaart op Apparaten, met alleen Weghalen;
+    hij telt niet mee bij Hele huis en staat niet op Kleur; alleen voor WLED (V12, V16).
+13. De helderheid in de WLED gaat bij verbinden op 100 %, maar alleen als de handtest laat zien
+    dat hij meetelt, en wordt niet teruggezet (V13, V17).
+14. Scherm staat alleen bij WLED-apparaten (V14).
+15. De editor heeft diepte en vloeiing (Vlot, Normaal, Rustig) als knoppen (V15).
+16. Er komt een gesimuleerde WLED bij de nep-apparaten (V18).
+17. De meting van deel 2 draait de gebruiker op de pc met twee monitoren (V19).
+18. Herkennen dat een ander programma de WLED aanstuurt, is een later idee (V20).
+19. Een gedeelde scène met Scherm werkt zoals bij elk apparaat (V21).
+
+Nog te weten voor de handtest van deel 3 en 4: hoeveel LED's elke strip heeft en of ze rond alle
+vier de zijden lopen of een gat bij de voet hebben.
+
 ## Risico's en aandachtspunten
 
 Het grootste risico is fabrikantsoftware die tegelijk dezelfde LED's aanstuurt; sluit die af voordat je test.
