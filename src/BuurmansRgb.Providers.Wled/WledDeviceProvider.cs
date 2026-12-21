@@ -208,20 +208,21 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
                 return new WledCheck(WledCheckOutcome.Unreachable);
             }
 
-            var known = _entries.FindIndex(entry => entry.Host == host || entry.Id == info.DeviceId);
+            List<WledEntry> entries = [.. _entries];
+            var known = entries.FindIndex(entry => entry.Host == host || entry.Id == info.DeviceId);
             added = known < 0;
             var entry = new WledEntry(host, info.DeviceId, info.Name, info.LedCount);
             if (added)
             {
-                _entries.Add(entry);
+                entries.Add(entry);
             }
             else
             {
-                _entries[known] = entry;
+                entries[known] = entry;
             }
 
             _replies[host] = reply;
-            changes = RebuildLocked();
+            changes = RebuildLocked(entries);
             if (_started)
             {
                 _pollTimer.Change(_pollInterval, Timeout.InfiniteTimeSpan);
@@ -241,12 +242,13 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
         Changes changes;
         lock (_gate)
         {
-            if (_entries.RemoveAll(entry => entry.Id == idOrHost || entry.Host == idOrHost || entry.Host == host) == 0)
+            List<WledEntry> entries = [.. _entries];
+            if (entries.RemoveAll(entry => entry.Id == idOrHost || entry.Host == idOrHost || entry.Host == host) == 0)
             {
                 return false;
             }
 
-            changes = RebuildLocked();
+            changes = RebuildLocked(entries);
         }
 
         Raise(changes);
@@ -360,12 +362,13 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
         Raise(changes);
     }
 
-    // Works out the entries, statuses and devices from the entries and the last replies. The same
-    // MAC at two addresses is one WLED: the first entry stays, at the address where it answers.
-    private Changes RebuildLocked()
+    // Works out the entries, statuses and devices from the entries (changed ones when given, so
+    // they count as a change) and the last replies. The same MAC at two addresses is one WLED: the
+    // first entry stays, at the address where it answers.
+    private Changes RebuildLocked(IReadOnlyList<WledEntry>? changed = null)
     {
         List<WledEntry> entries = [];
-        foreach (var entry in _entries)
+        foreach (var entry in changed ?? _entries)
         {
             var reply = ReplyFor(entry.Host);
             var updated = reply?.Info is { } info
