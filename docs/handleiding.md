@@ -313,9 +313,10 @@ hem er in BuurmansRgb zelf bij.
 - **Wat er over het netwerk gaat.** BuurmansRgb vraagt de WLED via HTTP om `/json/info` (naam,
   MAC-adres, aantal LED's, poort): bij toevoegen en daarna elke 30 seconden. De kleuren gaan via
   UDP naar die poort (standaard 21324, protocol DNRGB), alleen naar de WLED's die je zelf
-  toevoegde. Er gaat niets naar internet en BuurmansRgb luistert niet op het netwerk: er gaat geen
-  poort open op je pc. Bij een vaste kleur stuurt het de kleur elke seconde opnieuw, een paar
-  honderd bytes; anders valt de WLED na 2 seconden terug op zijn eigen effect.
+  toevoegde. Er gaat niets naar internet en BuurmansRgb luistert niet op het netwerk: het leest
+  nooit iets van buiten; Windows geeft het verzenden alleen een tijdelijke poort. Bij een vaste
+  kleur stuurt het de kleur elke seconde opnieuw, een paar honderd bytes; anders valt de WLED na
+  2 seconden terug op zijn eigen effect.
 - **Eén programma per WLED.** Zolang BuurmansRgb kleuren stuurt, volgt de WLED die en niet zijn
   eigen effect of preset. Laat niet ook een ander programma (Hyperion, LedFx, de sync van een
   andere WLED) kleuren naar dezelfde WLED sturen: dan springt de strip heen en weer.

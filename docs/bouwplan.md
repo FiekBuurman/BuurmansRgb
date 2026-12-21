@@ -708,9 +708,13 @@ WLED (zonder Weghalen; hij volgt de schakelaar "Gesimuleerde apparaten tonen"). 
 Gebouwd op de branch `wled-koppeling` en getest met de nep-WLED; met echte WLED's test de
 gebruiker de criteria nog zelf (stappen in `ontwikkelaars.md` onder "WLED"). De handtest
 helderheid staat nog open; tot dan stuurt de provider geen `bri`. De meting (`ontwikkelaars.md`,
-"Metingen") zit niet helemaal binnen het budget: statisch met twee WLED's 0,16–0,42 % van één
-kern tegen ~0 % (de keepalive van 1 s en de poll van 30 s), Regenboog 0,78–1,04 % tegen < 1 %;
-het geheugen blijft onder de 34 MB. Een zuiniger keepalive staat in `docs/ideas.md`.
+"Metingen", 300 s per ronde, drie rondes, zonder gesimuleerde apparaten) zit niet helemaal binnen
+het budget: Regenboog met twee WLED's 0,67–0,90 % van één kern (binnen < 1 %), maar statisch
+0,23–0,28 % tegen ~0 % (zonder WLED's 0,07–0,10 %). Per onderdeel gemeten komt het statische
+verschil vooral van de poll van 30 s (0,15 %, en `HttpClient` alleen kost al 0,11–0,15 %); de
+keepalive van 1 s kost 0,02–0,05 %. Beide vraagt het plan zelf (V8 en "Bijhouden"), dus een kleine
+codewijziging haalt het budget niet. Het geheugen blijft onder de 46 MB. De keuze ligt bij de
+gebruiker: een eigen budgetregel voor WLED, of de poll zuiniger (zie `docs/ideas.md`).
 
 ### Hoe Hyperion en HyperHDR het scherm opnemen (onderzoek 21-12-2026)
 

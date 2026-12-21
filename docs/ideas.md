@@ -268,12 +268,15 @@ uitbreidingen in `docs/bouwplan.md`.
     aanstuurt en dat melden in de statusregel, bijv. via `lip` in `/json/info` (het IP-adres van
     de laatste afzender van realtime-data); nu zegt alleen de handleiding "één programma per WLED"
 - Na de WLED-koppeling (deel 1, `wled-koppeling`):
-  - Een zuiniger keepalive: nu stuurt de provider elke seconde het laatste frame opnieuw, ook
-    terwijl een effect al frames stuurt, en kost statisch met twee WLED's 0,16–0,42 % van één kern
-    tegen ~0,07 % zonder. Bij een effect alleen een keepalive als er die seconde geen frame ging;
-    bij een vaste kleur een langere time-out in het DNRGB-pakket (bijv. 10 s, met een keepalive
-    elke 5 s), zodat statisch weer ~0 % wordt. Afsluiten duurt dan wel langer voor WLED terugvalt
-    op zijn eigen effect. Eerst meten wat de poll van 30 s daarin kost
+  - Een zuiniger poll: statisch kost de engine met twee WLED's 0,23–0,28 % van één kern tegen
+    0,07–0,10 % zonder. Gemeten per onderdeel is dat vooral de poll van `/json/info` elke 30 s
+    (0,15 %; `HttpClient` alleen kost al 0,11–0,15 %, ook met hergebruik van de verbinding), en
+    maar 0,02–0,05 % de keepalive. Mogelijkheden: minder vaak vragen zolang de WLED gewoon
+    antwoordt en de UDP-pakketten aankomen (bijv. elke 2 min, met "binnen 30 s terug" dan alleen
+    nog voor een WLED die weg was), of de bereikbaarheid via de keepalive zelf zien. Beide raken
+    V8 en het criterium "terug binnen 30 s" van deel 1, dus eerst een keuze van de gebruiker. Een
+    keepalive overslaan na een recent frame scheelt bij een effect maar 3 van de 93 pakketten per
+    seconde en bij een vaste kleur niets
   - De statusregel rechtsboven op Apparaten zegt "Nog geen echte apparaten gevonden" over
     OpenRGB, ook als er WLED's zijn; een tekst die WLED's meetelt of alleen over OpenRGB gaat
 - Toetsen die oplichten bij indrukken (en weer uitdoven, of een kring die van de toets af loopt):
