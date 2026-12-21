@@ -62,6 +62,24 @@ public sealed class SimulatedDevicesSwitchTests : IDisposable
         Assert.Equal(1, _hadRealDevicesChanges);
     }
 
+    // A pc with only a WLED has no OpenRGB whose connection can be lost, so it is not recorded.
+    [Fact]
+    public async Task Automatic_WhenOnlyAWledComesAndGoes_HidesTheSimulatedOnesMeanwhileWithoutRecordingIt()
+    {
+        await _lighting.DiscoverAsync(Ct);
+        var wled = DynamicDeviceProvider.Device("wled:a842e3010203") with { IsWled = true };
+
+        _openRgb.SetDevices(wled);
+        await Eventually.TrueAsync(() => DeviceIds() is ["wled:a842e3010203"]);
+        Assert.False(_switch.HadRealDevices);
+        Assert.Equal(0, _hadRealDevicesChanges);
+
+        _openRgb.SetDevices();
+
+        await Eventually.TrueAsync(() => SimulatedCount() == SimulatedDeviceCount);
+        Assert.False(_switch.HadRealDevices);
+    }
+
     // A new engine on a pc that had real devices, while OpenRGB is not running: none either.
     [Fact]
     public async Task Automatic_HadRealDevices_KeepsTheSimulatedOnesAwayWhileOpenRgbIsGone()
