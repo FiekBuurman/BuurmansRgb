@@ -334,7 +334,25 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
             hosts = [.. _entries.Select(entry => entry.Host)];
         }
 
-        var replies = await Task.WhenAll(hosts.Select(host => _client.AskAsync(host, ct))).ConfigureAwait(false);
+        try
+        {
+            await Task.WhenAll(hosts.Select(host => AskAsync(host, ct))).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                if (!_disposed)
+                {
+                    _pollTimer.Change(_entries.Count > 0 ? PollInterval : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                }
+            }
+        }
+    }
+
+    private async Task AskAsync(string host, CancellationToken ct)
+    {
+        var reply = await _client.AskAsync(host, ct).ConfigureAwait(false);
         Changes changes;
         lock (_gate)
         {
@@ -343,13 +361,8 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
                 return;
             }
 
-            for (var index = 0; index < hosts.Length; index++)
-            {
-                _replies[hosts[index]] = replies[index];
-            }
-
+            _replies[host] = reply;
             changes = RebuildLocked();
-            _pollTimer.Change(_entries.Count > 0 ? PollInterval : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         }
 
         Raise(changes);
