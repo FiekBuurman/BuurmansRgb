@@ -29,6 +29,9 @@ public sealed class WledAddressTests
     [InlineData("user@wled.local")]
     [InlineData("192.168.1.40:port")]
     [InlineData("http://")]
+    [InlineData("192.168.140")]
+    [InlineData("50")]
+    [InlineData("192.168.140:8080")]
     public void TryNormalize_WhenGivenNoAddress_ReturnsFalse(string? input)
     {
         var normalized = WledAddress.TryNormalize(input, out var host);
