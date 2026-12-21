@@ -31,7 +31,7 @@
             <TextBlock Style="{StaticResource SectionHeader}" TextWrapping="Wrap" Text="{x:Static res:Strings.WledAdd}" />
             <TextBlock Margin="0,8,0,0" Style="{StaticResource SubText}" TextWrapping="Wrap" Text="{x:Static res:Strings.WledAddExplanation}" />
 
-            <TextBlock Margin="0,16,0,0" Style="{StaticResource Label}" Text="{x:Static res:Strings.WledAddress}" />
+            <TextBlock Margin="0,16,0,6" Style="{StaticResource Body}" Text="{x:Static res:Strings.WledAddress}" />
             <!-- Enter adds, as Toevoegen is the default button. -->
             <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" MaxLength="253"
                      AutomationProperties.Name="{x:Static res:Strings.WledAddress}"
