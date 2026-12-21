@@ -22,6 +22,8 @@ public sealed partial class LampItem(DeviceItem device) : ObservableObject
 
     public string OpenAccessibleName => UiText.Format(Strings.LampOpenAccessibleName, Device.Name);
 
+    public string RemoveAccessibleName => UiText.Format(Strings.WledRemoveAccessibleName, Device.Name);
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Details))]
     public partial bool IsOn { get; set; } = true;

@@ -65,7 +65,7 @@ public partial class App : Application
         // The dialogs open over the window, so it comes first and gets its view model after.
         var window = new MainWindow();
         var dialogs = new WindowDialogs(window);
-        _viewModel = new MainViewModel(PipeEngineConnector.ForEngine(), appInfo: AppInfoViewModel.ForThisApp(ShellLauncher.Open), animationEffects: _animationEffects, processMeter: _processMeter, clipboard: SystemClipboard.Instance, fileDialogs: dialogs, confirmDialogs: dialogs);
+        _viewModel = new MainViewModel(PipeEngineConnector.ForEngine(), appInfo: AppInfoViewModel.ForThisApp(ShellLauncher.Open), animationEffects: _animationEffects, processMeter: _processMeter, clipboard: SystemClipboard.Instance, fileDialogs: dialogs, confirmDialogs: dialogs, wledDialogs: dialogs);
         window.DataContext = _viewModel;
         MainWindow = window;
         window.Show();
