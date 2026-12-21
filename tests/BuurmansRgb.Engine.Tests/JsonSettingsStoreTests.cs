@@ -4,6 +4,7 @@ using BuurmansRgb.Contracts;
 using BuurmansRgb.Core;
 using BuurmansRgb.Engine.Lighting;
 using BuurmansRgb.Engine.Settings;
+using BuurmansRgb.Providers.Wled;
 
 namespace BuurmansRgb.Engine.Tests;
 
@@ -717,6 +718,43 @@ public sealed class JsonSettingsStoreTests : IDisposable
 
         Assert.Equal(Red, settings.Color);
         Assert.Equal(expected, string.Join(" ", settings.ReadDismissedOtherRgbSoftware()));
+    }
+
+    [Fact]
+    public void Save_WledDevices_RoundTrips()
+    {
+        var path = _directory.File("settings.json");
+        var store = new JsonSettingsStore(path);
+        WledEntry[] wleds = [new("192.168.1.40", "wled:a842e3010203", "WLED-Bureau", 120), new("wled-kast.local", null, null, 0)];
+
+        store.Save(EngineSettings.CreateDefault().WithWledDevices(wleds));
+
+        Assert.Contains("\"wledDevices\"", File.ReadAllText(path));
+        Assert.Equal(wleds, store.LoadOrCreate().ReadWledDevices());
+    }
+
+    [Fact]
+    public void Save_Defaults_LeavesWledDevicesOutOfTheFile()
+    {
+        var path = _directory.File("settings.json");
+
+        new JsonSettingsStore(path).Save(EngineSettings.CreateDefault().WithWledDevices([]));
+
+        Assert.DoesNotContain("wledDevices", File.ReadAllText(path));
+    }
+
+    // A value of the wrong type is left out, and a WLED without a host; the rest of the file counts.
+    [Fact]
+    public void Load_WledDevicesWrittenByHand_LeavesOutWhatHasNoHost()
+    {
+        var path = _directory.File("settings.json");
+        File.WriteAllText(path, """{ "color": "#FF0000", "wledDevices": [{ "host": "192.168.1.40", "ledCount": "many" }, { "name": "Kast" }, 5, null, { "host": 7 }] }""");
+        using var trace = new TraceCapture();
+
+        var settings = new JsonSettingsStore(path).LoadOrCreate();
+
+        Assert.Equal(Red, settings.Color);
+        Assert.Equal([new WledEntry("192.168.1.40", null, null, 0)], settings.ReadWledDevices());
     }
 
     // Counts that add up past what an int can hold would make the colors land at a negative index.
