@@ -227,6 +227,19 @@ public sealed class WledDeviceProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task Poll_WhenAnotherWledDoesNotAnswer_ListsTheOneThatAnswersWithoutWaiting()
+    {
+        using var hanging = FakeWled.Start("WLED-Kast", "a8:42:e3:0a:0b:0c", 60);
+        hanging.IsHanging = true;
+        using var provider = TestWledProviders.Create(_time, requestTimeout: TimeSpan.FromMinutes(1));
+        provider.Load([new WledEntry(hanging.Host, null, null, 0), new WledEntry(_wled.Host, null, null, 0)]);
+
+        await provider.DiscoverAsync(Ct);
+
+        await Eventually.TrueAsync(() => provider.Statuses.Any(status => status.Host == _wled.Host && status.IsReachable));
+    }
+
+    [Fact]
     public async Task Poll_WhenTheLedCountAndNameChange_UpdatesTheDeviceAndTheEntry()
     {
         await StartAsync(_wled.Host);
