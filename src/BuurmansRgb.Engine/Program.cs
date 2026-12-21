@@ -198,6 +198,7 @@ internal static class Program
             Restart = () => requestRestart?.Invoke(),
             OtherRgbSoftware = otherRgbSoftware,
             SettingsTransfer = host,
+            Wled = wled,
         };
 
         using var context = new TrayApplicationContext(
