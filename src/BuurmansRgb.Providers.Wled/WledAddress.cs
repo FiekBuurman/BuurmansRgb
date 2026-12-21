@@ -31,7 +31,8 @@ internal static class WledAddress
             || text.Any(char.IsWhiteSpace)
             || text.Contains('@', StringComparison.Ordinal)
             || !Uri.TryCreate("http://" + text, UriKind.Absolute, out var uri)
-            || uri.HostNameType is UriHostNameType.Unknown or UriHostNameType.Basic)
+            || uri.HostNameType is UriHostNameType.Unknown or UriHostNameType.Basic
+            || (uri.HostNameType == UriHostNameType.IPv4 && text.Split(':')[0].Count(c => c == '.') != 3))
         {
             return false;
         }
