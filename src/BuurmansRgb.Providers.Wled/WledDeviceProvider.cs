@@ -19,10 +19,8 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
 
     private const string ZoneName = "Strip";
 
-    private readonly IWledSender _sender;
+    private readonly UdpWledSender _sender = new();
     private readonly WledClient _client;
-    private readonly TimeSpan _pollInterval;
-    private readonly TimeSpan _keepAliveInterval;
     private readonly ITimer _pollTimer;
     private readonly ITimer _keepAliveTimer;
     private readonly Lock _gate = new();
@@ -41,19 +39,14 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
     private bool _started;
     private bool _disposed;
 
-    internal WledDeviceProvider(
-        TimeProvider timeProvider, IWledSender sender, TimeSpan? requestTimeout = null, TimeSpan? pollInterval = null,
-        TimeSpan? keepAliveInterval = null)
+    internal WledDeviceProvider(TimeProvider timeProvider, TimeSpan? requestTimeout = null)
     {
-        _sender = sender;
         _client = new WledClient(requestTimeout ?? RequestTimeout);
-        _pollInterval = pollInterval ?? PollInterval;
-        _keepAliveInterval = keepAliveInterval ?? KeepAliveInterval;
         _pollTimer = timeProvider.CreateTimer(_ => Enqueue(PollAsync), state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _keepAliveTimer = timeProvider.CreateTimer(_ => KeepAlive(), state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
-    public static WledDeviceProvider Create() => new(TimeProvider.System, new UdpWledSender());
+    public static WledDeviceProvider Create() => new(TimeProvider.System);
 
     public string Name => "WLED";
 
@@ -158,7 +151,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
             if (!_keepingAlive)
             {
                 _keepingAlive = true;
-                _keepAliveTimer.Change(_keepAliveInterval, _keepAliveInterval);
+                _keepAliveTimer.Change(KeepAliveInterval, KeepAliveInterval);
             }
         }
     }
@@ -225,7 +218,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
             changes = RebuildLocked(entries);
             if (_started)
             {
-                _pollTimer.Change(_pollInterval, Timeout.InfiniteTimeSpan);
+                _pollTimer.Change(PollInterval, Timeout.InfiniteTimeSpan);
             }
         }
 
@@ -356,7 +349,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
             }
 
             changes = RebuildLocked();
-            _pollTimer.Change(_entries.Count > 0 ? _pollInterval : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            _pollTimer.Change(_entries.Count > 0 ? PollInterval : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         }
 
         Raise(changes);

@@ -4,5 +4,5 @@ namespace BuurmansRgb.Providers.Wled.Testing;
 public static class TestWledProviders
 {
     public static WledDeviceProvider Create(TimeProvider timeProvider, TimeSpan? requestTimeout = null) =>
-        new(timeProvider, new UdpWledSender(), requestTimeout);
+        new(timeProvider, requestTimeout);
 }

@@ -5,7 +5,7 @@ using System.Net.Sockets;
 namespace BuurmansRgb.Providers.Wled;
 
 // Only sends: nothing reads from the sockets, so the engine opens no port that listens.
-internal sealed class UdpWledSender : IWledSender
+internal sealed class UdpWledSender : IDisposable
 {
     private readonly Lock _gate = new();
     private Socket? _ipv4;
