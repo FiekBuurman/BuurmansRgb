@@ -273,6 +273,18 @@ public sealed class WledDeviceProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task AddAsync_WhenAWledAnswers_RaisesEntriesChanged()
+    {
+        await StartAsync();
+        var entriesChanged = 0;
+        _provider.EntriesChanged += (_, _) => entriesChanged++;
+
+        await _provider.AddAsync(_wled.Host, Ct);
+
+        Assert.Equal(1, entriesChanged);
+    }
+
+    [Fact]
     public async Task AddAsync_WhenTheSameWledIsAddedAtAnotherAddress_KeepsOneAtTheNewAddress()
     {
         await StartAsync(_wled.Host);
@@ -332,6 +344,18 @@ public sealed class WledDeviceProviderTests : IDisposable
         Assert.Empty(await _provider.DiscoverAsync(Ct));
         await Task.Delay(200, Ct);
         Assert.Empty(_wled.Packets);
+    }
+
+    [Fact]
+    public async Task Remove_WhenRemovingByAddress_RaisesEntriesChanged()
+    {
+        await StartAsync(_wled.Host);
+        var entriesChanged = 0;
+        _provider.EntriesChanged += (_, _) => entriesChanged++;
+
+        _provider.Remove(_wled.Host);
+
+        Assert.Equal(1, entriesChanged);
     }
 
     [Fact]
