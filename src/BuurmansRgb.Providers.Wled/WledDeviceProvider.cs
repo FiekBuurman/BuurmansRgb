@@ -88,7 +88,8 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
     }
 
     // The WLEDs of settings.json. An address that is not valid is left out. Until a poll reached
-    // them they are not reachable.
+    // them they are not reachable. The same WLEDs again, as after a change of settings.json by
+    // hand, change nothing and ask nothing.
     public void Load(IEnumerable<WledEntry> entries)
     {
         List<WledEntry> loaded = [];
@@ -104,7 +105,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
         bool poll;
         lock (_gate)
         {
-            if (_disposed)
+            if (_disposed || _entries.SequenceEqual(loaded))
             {
                 return;
             }
