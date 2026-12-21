@@ -100,6 +100,11 @@ internal sealed class EngineHost(
             _saver.ChangeOptions(SaveHadRealDevices);
         }
 
+        if (wled is not null && !wled.Entries.SequenceEqual(settings.ReadWledDevices()))
+        {
+            _saver.ChangeOptions(saved => saved.WithWledDevices(wled.Entries));
+        }
+
         if (Volatile.Read(ref _autoStartChosen))
         {
             // Chosen in the tray menu while the devices were fetched, before the saver was there.
