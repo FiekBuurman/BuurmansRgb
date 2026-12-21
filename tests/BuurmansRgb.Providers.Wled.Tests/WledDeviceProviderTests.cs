@@ -1,0 +1,353 @@
+using BuurmansRgb.Core;
+using Microsoft.Extensions.Time.Testing;
+
+namespace BuurmansRgb.Providers.Wled.Tests;
+
+public sealed class WledDeviceProviderTests : IDisposable
+{
+    private const string DeviceId = "wled:a842e3010203";
+
+    private readonly FakeTimeProvider _time = new();
+    private readonly FakeWled _wled = FakeWled.Start();
+    private readonly WledDeviceProvider _provider;
+
+    public WledDeviceProviderTests()
+    {
+        _provider = TestWledProviders.Create(_time);
+    }
+
+    public void Dispose()
+    {
+        _provider.Dispose();
+        _wled.Dispose();
+    }
+
+    [Fact]
+    public async Task DiscoverAsync_WhenAWledAnswers_ListsItAsAStrip()
+    {
+        var devices = await StartAsync(_wled.Host);
+
+        var device = Assert.Single(devices);
+        Assert.Equal(DeviceId, device.Id);
+        Assert.Equal("WLED-Bureau", device.Name);
+        Assert.Equal(DeviceType.LedStrip, device.Type);
+        Assert.Equal(DeviceSource.Hardware, device.Source);
+        Assert.True(device.IsWled);
+        Assert.Equal(120, Assert.Single(device.Zones).LedCount);
+    }
+
+    [Fact]
+    public async Task DiscoverAsync_WhenAWledDoesNotAnswer_ListsItOnlyInTheStatuses()
+    {
+        _wled.IsReachable = false;
+
+        var devices = await StartAsync(_wled.Host);
+
+        Assert.Empty(devices);
+        var status = Assert.Single(_provider.Statuses);
+        Assert.Equal(_wled.Host, status.Host);
+        Assert.False(status.IsReachable);
+    }
+
+    [Fact]
+    public async Task DiscoverAsync_WhenOneWledIsAddedAtTwoAddresses_ListsItOnce()
+    {
+        var devices = await StartAsync(_wled.Host, _wled.Host.Replace("127.0.0.1", "localhost", StringComparison.Ordinal));
+
+        Assert.Single(devices);
+        Assert.Single(_provider.Statuses);
+        Assert.Equal(_wled.Host, Assert.Single(_provider.Entries).Host);
+    }
+
+    [Fact]
+    public void Load_WhenAnAddressIsNotValid_LeavesItOut()
+    {
+        _provider.Load([new WledEntry("not an address", null, null, 0), new WledEntry(_wled.Host, null, null, 0)]);
+
+        Assert.Equal(_wled.Host, Assert.Single(_provider.Entries).Host);
+    }
+
+    [Fact]
+    public async Task SetLeds_WhenSendingAFrame_SendsItAsDnrgb()
+    {
+        await StartAsync(_wled.Host);
+
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Red, 120).ToArray());
+
+        var packet = await NextPacketAsync();
+        Assert.Equal([WledPacket.Protocol, WledPacket.TimeoutSeconds, 0, 0, 255, 0, 0], packet[..7]);
+        Assert.Equal(WledPacket.LengthFor(120), packet.Length);
+    }
+
+    [Fact]
+    public async Task SetLeds_WhenTheStripHasMoreThan489Leds_SendsAPacketPerPartWithItsStartIndex()
+    {
+        _wled.LedCount = 600;
+        await StartAsync(_wled.Host);
+
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Blue, 600).ToArray());
+
+        await Eventually.TrueAsync(() => _wled.Packets.Count == 2);
+        Assert.Equal([0, 489], _wled.Packets.Select(packet => (packet[2] << 8) | packet[3]).Order());
+    }
+
+    [Fact]
+    public async Task SetLeds_WhenTheLedCountDoesNotMatch_SendsNothing()
+    {
+        await StartAsync(_wled.Host);
+
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Red, 60).ToArray());
+        _provider.SetLeds("wled:000000000000", Enumerable.Repeat(Red, 120).ToArray());
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Blue, 120).ToArray());
+
+        var packet = await NextPacketAsync();
+        Assert.Equal([0, 0, 255], packet[4..7]);
+    }
+
+    [Fact]
+    public async Task SetLeds_WhenSendingAFrame_AllocatesNothing()
+    {
+        await StartAsync(_wled.Host);
+        var colors = Enumerable.Repeat(Orange, 120).ToArray();
+        _provider.SetLeds(DeviceId, colors);
+
+        var allocated = Allocations.During(() =>
+        {
+            for (var index = 0; index < 100; index++)
+            {
+                _provider.SetLeds(DeviceId, colors);
+            }
+        });
+
+        Assert.Equal(0, allocated);
+    }
+
+    [Fact]
+    public async Task KeepAlive_WhenASecondPasses_SendsTheLastFrameAgain()
+    {
+        await StartAsync(_wled.Host);
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Green, 120).ToArray());
+        var sent = await NextPacketAsync();
+
+        _time.Advance(WledDeviceProvider.KeepAliveInterval);
+
+        Assert.Equal(sent, await NextPacketAsync());
+    }
+
+    [Fact]
+    public async Task KeepAlive_WhenTheFrameIsBlack_KeepsSendingBlack()
+    {
+        await StartAsync(_wled.Host);
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Red, 120).ToArray());
+        _provider.SetLeds(DeviceId, new RgbColor[120]);
+        await Eventually.TrueAsync(() => _wled.Packets.Count == 2);
+        _wled.ClearPackets();
+
+        for (var second = 0; second < 3; second++)
+        {
+            _time.Advance(WledDeviceProvider.KeepAliveInterval);
+        }
+
+        await Eventually.TrueAsync(() => _wled.Packets.Count == 3);
+        Assert.All(_wled.Packets, packet => Assert.All(packet[WledPacket.HeaderLength..], value => Assert.Equal(0, value)));
+    }
+
+    [Fact]
+    public async Task Dispose_WhenAFrameWasSent_SendsNothingMore()
+    {
+        await StartAsync(_wled.Host);
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Red, 120).ToArray());
+        await NextPacketAsync();
+
+        _provider.Dispose();
+        _time.Advance(TimeSpan.FromSeconds(5));
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Red, 120).ToArray());
+
+        await Task.Delay(200, Ct);
+        Assert.Empty(_wled.Packets);
+    }
+
+    [Fact]
+    public async Task Poll_WhenAWledStopsAnswering_DropsItAndShowsItAsNotReachable()
+    {
+        await StartAsync(_wled.Host);
+        var devicesChanged = 0;
+        _provider.DevicesChanged += (_, _) => devicesChanged++;
+        _wled.IsReachable = false;
+
+        await PollAsync();
+
+        Assert.Empty(await _provider.DiscoverAsync(Ct));
+        Assert.False(Assert.Single(_provider.Statuses).IsReachable);
+        Assert.Equal(1, devicesChanged);
+    }
+
+    [Fact]
+    public async Task Poll_WhenAWledAnswersAgain_ListsItAgain()
+    {
+        _wled.IsReachable = false;
+        await StartAsync(_wled.Host);
+        _wled.IsReachable = true;
+
+        await PollAsync();
+
+        Assert.Single(await _provider.DiscoverAsync(Ct));
+        Assert.True(Assert.Single(_provider.Statuses).IsReachable);
+    }
+
+    [Fact]
+    public async Task Poll_WhenTheLedCountAndNameChange_UpdatesTheDeviceAndTheEntry()
+    {
+        await StartAsync(_wled.Host);
+        var entriesChanged = 0;
+        _provider.EntriesChanged += (_, _) => entriesChanged++;
+        _wled.LedCount = 60;
+        _wled.Name = "WLED-Kast";
+
+        await PollAsync();
+
+        var device = Assert.Single(await _provider.DiscoverAsync(Ct));
+        Assert.Equal(60, device.LedCount);
+        Assert.Equal("WLED-Kast", device.Name);
+        Assert.Equal(new WledEntry(_wled.Host, DeviceId, "WLED-Kast", 60), Assert.Single(_provider.Entries));
+        Assert.Equal(1, entriesChanged);
+    }
+
+    [Fact]
+    public async Task Poll_WhenPolling_OnlyAsksForTheInfo()
+    {
+        await StartAsync(_wled.Host);
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Red, 120).ToArray());
+
+        await PollAsync();
+
+        Assert.All(_wled.Requests, request => Assert.Equal("GET /json/info", request));
+    }
+
+    [Fact]
+    public async Task RequestRescanAsync_WhenAWledAnswersAgain_ListsItAtOnce()
+    {
+        _wled.IsReachable = false;
+        await StartAsync(_wled.Host);
+        _wled.IsReachable = true;
+
+        var outcome = await _provider.RequestRescanAsync(Ct);
+
+        Assert.Equal(RescanOutcome.Rescanned, outcome);
+        Assert.Single(await _provider.DiscoverAsync(Ct));
+    }
+
+    [Fact]
+    public async Task TryAsync_WhenAWledAnswers_FindsItWithoutAddingIt()
+    {
+        var check = await _provider.TryAsync(_wled.Host, Ct);
+
+        Assert.Equal(new WledCheck(WledCheckOutcome.Found, "WLED-Bureau", 120), check);
+        Assert.Empty(_provider.Entries);
+    }
+
+    [Fact]
+    public async Task AddAsync_WhenAWledAnswers_AddsIt()
+    {
+        await StartAsync();
+        var devicesChanged = 0;
+        _provider.DevicesChanged += (_, _) => devicesChanged++;
+
+        var check = await _provider.AddAsync($"http://{_wled.Host}/", Ct);
+
+        Assert.Equal(new WledCheck(WledCheckOutcome.Added, "WLED-Bureau", 120), check);
+        Assert.Equal(new WledEntry(_wled.Host, DeviceId, "WLED-Bureau", 120), Assert.Single(_provider.Entries));
+        Assert.Single(await _provider.DiscoverAsync(Ct));
+        Assert.Equal(1, devicesChanged);
+    }
+
+    [Fact]
+    public async Task AddAsync_WhenTheSameWledIsAddedAtAnotherAddress_KeepsOneAtTheNewAddress()
+    {
+        await StartAsync(_wled.Host);
+        var otherAddress = _wled.Host.Replace("127.0.0.1", "localhost", StringComparison.Ordinal);
+
+        var check = await _provider.AddAsync(otherAddress, Ct);
+
+        Assert.Equal(WledCheckOutcome.AlreadyAdded, check.Outcome);
+        Assert.Equal(otherAddress, Assert.Single(_provider.Entries).Host);
+        Assert.Single(await _provider.DiscoverAsync(Ct));
+    }
+
+    [Fact]
+    public async Task AddAsync_WhenTheAddressIsNotValid_ReturnsInvalidAddress()
+    {
+        var check = await _provider.AddAsync("http://", Ct);
+
+        Assert.Equal(WledCheckOutcome.InvalidAddress, check.Outcome);
+        Assert.Empty(_provider.Entries);
+    }
+
+    [Fact]
+    public async Task AddAsync_WhenNothingAnswers_ReturnsUnreachableAndAddsNothing()
+    {
+        _wled.IsReachable = false;
+
+        var check = await _provider.AddAsync(_wled.Host, Ct);
+
+        Assert.Equal(WledCheckOutcome.Unreachable, check.Outcome);
+        Assert.Empty(_provider.Entries);
+    }
+
+    [Fact]
+    public async Task AddAsync_WhenTheAnswerIsNotFromAWled_ReturnsNotWled()
+    {
+        _wled.IsWled = false;
+
+        var check = await _provider.AddAsync(_wled.Host, Ct);
+
+        Assert.Equal(WledCheckOutcome.NotWled, check.Outcome);
+        Assert.Empty(_provider.Entries);
+    }
+
+    [Fact]
+    public async Task Remove_WhenRemovingById_DropsItAndStopsItsKeepAlive()
+    {
+        await StartAsync(_wled.Host);
+        _provider.SetLeds(DeviceId, Enumerable.Repeat(Red, 120).ToArray());
+        await NextPacketAsync();
+
+        var removed = _provider.Remove(DeviceId);
+        _time.Advance(TimeSpan.FromSeconds(3));
+
+        Assert.True(removed);
+        Assert.Empty(_provider.Entries);
+        Assert.Empty(_provider.Statuses);
+        Assert.Empty(await _provider.DiscoverAsync(Ct));
+        await Task.Delay(200, Ct);
+        Assert.Empty(_wled.Packets);
+    }
+
+    [Fact]
+    public void Remove_WhenThereIsNoSuchWled_ReturnsFalse()
+    {
+        Assert.False(_provider.Remove("wled:000000000000"));
+    }
+
+    private async Task<IReadOnlyList<RgbDevice>> StartAsync(params string[] hosts)
+    {
+        _provider.Load([.. hosts.Select(host => new WledEntry(host, null, null, 0))]);
+        await _provider.DiscoverAsync(Ct);
+        await _provider.WhenIdleAsync();
+        return await _provider.DiscoverAsync(Ct);
+    }
+
+    private async Task PollAsync()
+    {
+        _time.Advance(WledDeviceProvider.PollInterval);
+        await _provider.WhenIdleAsync();
+    }
+
+    private async Task<byte[]> NextPacketAsync()
+    {
+        await Eventually.TrueAsync(() => _wled.Packets.Count > 0);
+        var packet = _wled.Packets[0];
+        _wled.ClearPackets();
+        return packet;
+    }
+}

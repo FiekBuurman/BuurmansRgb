@@ -6,15 +6,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="BuurmansRgb.Providers.Wled.Testing" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuurmansRgb.Providers.Wled\BuurmansRgb.Providers.Wled.csproj" />
+    <ProjectReference Include="..\BuurmansRgb.Providers.Wled.Testing\BuurmansRgb.Providers.Wled.Testing.csproj" />
   </ItemGroup>
 
 </Project>
