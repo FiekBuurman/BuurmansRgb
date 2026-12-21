@@ -32,7 +32,9 @@
 - **Eén melding tegelijk:** bovenaan staat hooguit één statusregel met wat je nu moet weten (de
   verbinding weg, een pauze, het voorbeeld dat stilstaat) en de knop die het oplost; de status
   van je apparaten staat in gewone taal, met "Herstarten" als de verbinding weg is.
-- **Werkt zonder hardware:** zonder OpenRGB staan er twaalf gesimuleerde apparaten klaar om mee te
+- **WLED erbij:** een LED-strip met WLED voeg je op Apparaten toe met zijn adres; hij volgt de
+  kleuren over het netwerk, net als de rest.
+- **Werkt zonder hardware:** zonder OpenRGB staan er dertien gesimuleerde apparaten klaar om mee te
   spelen.
 
 | Kleur | Per apparaat | Scènes |

@@ -267,6 +267,15 @@ uitbreidingen in `docs/bouwplan.md`.
   - Herkennen dat een ander programma (Hyperion, SignalRGB, Home Assistant) dezelfde WLED
     aanstuurt en dat melden in de statusregel, bijv. via `lip` in `/json/info` (het IP-adres van
     de laatste afzender van realtime-data); nu zegt alleen de handleiding "één programma per WLED"
+- Na de WLED-koppeling (deel 1, `wled-koppeling`):
+  - Een zuiniger keepalive: nu stuurt de provider elke seconde het laatste frame opnieuw, ook
+    terwijl een effect al frames stuurt, en kost statisch met twee WLED's 0,16–0,42 % van één kern
+    tegen ~0,07 % zonder. Bij een effect alleen een keepalive als er die seconde geen frame ging;
+    bij een vaste kleur een langere time-out in het DNRGB-pakket (bijv. 10 s, met een keepalive
+    elke 5 s), zodat statisch weer ~0 % wordt. Afsluiten duurt dan wel langer voor WLED terugvalt
+    op zijn eigen effect. Eerst meten wat de poll van 30 s daarin kost
+  - De statusregel rechtsboven op Apparaten zegt "Nog geen echte apparaten gevonden" over
+    OpenRGB, ook als er WLED's zijn; een tekst die WLED's meetelt of alleen over OpenRGB gaat
 - Toetsen die oplichten bij indrukken (en weer uitdoven, of een kring die van de toets af loopt):
   de engine hoort de toets via Raw Input (`WM_INPUT` op het verborgen venster), liever dan via een
   `WH_KEYBOARD_LL`-hook (die laat elke toetsaanslag door de engine lopen en kan door anti-cheat als
