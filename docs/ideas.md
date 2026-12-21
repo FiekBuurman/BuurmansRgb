@@ -247,7 +247,26 @@ uitbreidingen in `docs/bouwplan.md`.
   achter de monitor de rand van het beeld, de kast de gemiddelde kleur). Het scherm samplen met
   Desktop Duplication (`IDXGIOutputDuplication`), een paar keer per seconde en sterk verkleind, en
   per apparaat kiezen welke rand of welk deel het volgt; ook hier alleen samplen zolang het effect
-  op een apparaat staat. Beschermde video (DRM) geeft een zwart beeld (testpanel 1-11-2026, Noor)
+  op een apparaat staat. Beschermde video (DRM) geeft een zwart beeld (testpanel 1-11-2026, Noor).
+  Voor WLED-strips achter de monitoren is dit uitgewerkt in "Plan: WLED en schermsync" in
+  `docs/bouwplan.md`; wat daar buiten valt, staat hieronder
+- Na schermsync voor WLED (zie het plan in `docs/bouwplan.md`):
+  - Zwarte balken herkennen (film in 21:9 op een 16:9-scherm) en de rand van het beeld nemen in
+    plaats van de balk
+  - HDR: een monitor in HDR-stand opnemen in FP16 (`DuplicateOutput1`) met tonemapping naar
+    gewone kleuren
+  - Andere apparaten (kast, toetsenbord, moederbord) de gemiddelde kleur van een monitor laten
+    volgen, met dezelfde opname
+  - WLED via USB (Adalight over de seriële poort), voor een WLED zonder netwerk
+  - WLED-segmenten als aparte zones, zodat één WLED twee strips kan zijn
+  - Kleurcorrectie per WLED (witbalans, gamma, verzadiging), omdat strips verschillend wit zijn
+  - Windows.Graphics.Capture als terugval voor een monitor die aan een andere videokaart hangt dan
+    waar de opname draait (laptops met twee videokaarten), zoals OBS dat doet
+  - De dominante kleur van een stuk rand in plaats van het gemiddelde, als keuze, zoals Hyperion
+    (`dominant_color`)
+  - Herkennen dat een ander programma (Hyperion, SignalRGB, Home Assistant) dezelfde WLED
+    aanstuurt en dat melden in de statusregel, bijv. via `lip` in `/json/info` (het IP-adres van
+    de laatste afzender van realtime-data); nu zegt alleen de handleiding "één programma per WLED"
 - Toetsen die oplichten bij indrukken (en weer uitdoven, of een kring die van de toets af loopt):
   de engine hoort de toets via Raw Input (`WM_INPUT` op het verborgen venster), liever dan via een
   `WH_KEYBOARD_LL`-hook (die laat elke toetsaanslag door de engine lopen en kan door anti-cheat als
@@ -1004,8 +1023,9 @@ uitbreidingen in `docs/bouwplan.md`.
   helderheid, scènes) en dat als `light` aanbiedt via MQTT discovery van Home Assistant of een
   kleine REST-koppeling. De eisen van Kees: standaard uit; wat het zelf opent, luistert alleen op
   localhost (`127.0.0.1`); elk verzoek draagt een token uit de instellingen; en
-  `docs/handleiding.md` zegt wat er naar buiten gaat en hoe je het aanzet. De engine zelf krijgt
-  geen netwerkcode (testpanel 1-11-2026, Noor, Kees en Bram)
+  `docs/handleiding.md` zegt wat er naar buiten gaat en hoe je het aanzet. De engine zelf luistert
+  niet op het netwerk; uitgaand verkeer naar apparaten die je zelf toevoegde, zoals WLED, mag wel
+  (testpanel 1-11-2026, Noor, Kees en Bram; aangescherpt bij het WLED-plan op 21-12-2026)
 - Meer opdrachten naast `--scene`, `--all-on` en `--all-off` (`scene-commandline`): bijv.
   `--pause` en `--resume` voor "Effecten pauzeren", of `--toggle` voor één Stream Deck-knop die
   alles aan of uit zet. Gaan over hetzelfde kanaal (`CommandMailbox.Send`), met een eigen
