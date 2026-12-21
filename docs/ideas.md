@@ -272,9 +272,10 @@ uitbreidingen in `docs/bouwplan.md`.
     0,07–0,10 % zonder. Gemeten per onderdeel is dat vooral de poll van `/json/info` elke 30 s
     (0,15 %; `HttpClient` alleen kost al 0,11–0,15 %, ook met hergebruik van de verbinding), en
     maar 0,02–0,05 % de keepalive. Mogelijkheden: minder vaak vragen zolang de WLED gewoon
-    antwoordt en de UDP-pakketten aankomen (bijv. elke 2 min, met "binnen 30 s terug" dan alleen
-    nog voor een WLED die weg was), of de bereikbaarheid via de keepalive zelf zien. Beide raken
-    V8 en het criterium "terug binnen 30 s" van deel 1, dus eerst een keuze van de gebruiker. Een
+    antwoordt (bijv. elke 2 min, en elke 30 s zolang hij weg is: "terug binnen 30 s" geldt dan nog,
+    alleen "grijs" duurt tot ~2 min). De keepalive kan de bereikbaarheid niet laten zien: WLED
+    antwoordt niet op DNRGB en de engine leest nooit van zijn UDP-socket. Dit raakt V8 en het
+    criterium "grijs binnen ~35 s" van deel 1, dus eerst een keuze van de gebruiker. Een
     keepalive overslaan na een recent frame scheelt bij een effect maar 3 van de 93 pakketten per
     seconde en bij een vaste kleur niets
   - De statusregel rechtsboven op Apparaten zegt "Nog geen echte apparaten gevonden" over
