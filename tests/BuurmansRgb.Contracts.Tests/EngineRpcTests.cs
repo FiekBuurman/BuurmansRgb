@@ -12,7 +12,7 @@ public sealed class EngineRpcTests : IDisposable
     // its own source.
     private static readonly IReadOnlyList<DeviceInfo> RpcDevices =
     [
-        new("strip", "LED strip", DeviceType.LedStrip, 30, [new RgbZone("Strip", 30, 1, 60)]) { Source = DeviceSource.Simulated },
+        new("strip", "LED strip", DeviceType.LedStrip, 30, [new RgbZone("Strip", 30, 1, 60)]) { Source = DeviceSource.Simulated, IsWled = true },
         new("board", "Motherboard", DeviceType.Motherboard, 5, [RgbZone.Fixed("Mainboard", 4), new RgbZone("ARGB header", 0, 0, 120), RgbZone.Fixed("RGB header", 1)])
         {
             Source = DeviceSource.Hardware,
@@ -112,6 +112,7 @@ public sealed class EngineRpcTests : IDisposable
         Assert.Null(devices[0].Zones[0].LedNames);
         Assert.Equal([true, false, true], devices.Select(device => device.HasDirectMode));
         Assert.Equal([false, true, false], devices.Select(device => device.ZonesAlike));
+        Assert.Equal([true, false, false], devices.Select(device => device.IsWled));
     }
 
     [Fact]
