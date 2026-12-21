@@ -156,6 +156,24 @@ public sealed class WindowDialogsTests
         });
     }
 
+    [Fact]
+    public void ShowAddWled_WhenCalled_ShowsTheWindowOverTheOwnerWithTheViewModel()
+    {
+        AppTheme.Run(panel =>
+        {
+            var owner = Window.GetWindow(panel)!;
+            var shown = new List<Window>();
+            var dialogs = new WindowDialogs(owner, _ => false, (_, _) => null, window => { shown.Add(window); window.Close(); });
+            var add = new WledAddViewModel(new EngineSession(new UiThread(), _ => { }, _ => { }));
+
+            dialogs.ShowAddWled(add);
+
+            var dialog = Assert.IsType<WledAddDialog>(Assert.Single(shown));
+            Assert.Same(owner, dialog.Owner);
+            Assert.Same(add, dialog.DataContext);
+        });
+    }
+
     // After each dialog the button that opened it has the focus again, so Tab goes on from there.
     [Fact]
     public void AfterEachDialog_TheButtonHasTheFocusAgain()
@@ -172,7 +190,9 @@ public sealed class WindowDialogsTests
             var dialogs = new WindowDialogs(
                 Window.GetWindow(panel)!,
                 dialog => { elsewhere.Focus(); dialog.Close(); return false; },
-                (_, _) => { elsewhere.Focus(); return false; });
+                (_, _) => { elsewhere.Focus(); return false; },
+                window => { elsewhere.Focus(); window.Close(); });
+            var add = new WledAddViewModel(new EngineSession(new UiThread(), _ => { }, _ => { }));
 
             Action[] opens =
             [
@@ -185,6 +205,7 @@ public sealed class WindowDialogsTests
                 () => dialogs.ChooseShareToSave("Delen", "voorstel.buurmansrgb"),
                 () => dialogs.ChooseShareToImport(),
                 () => dialogs.ChooseProgram(),
+                () => dialogs.ShowAddWled(add),
             ];
             foreach (var open in opens)
             {

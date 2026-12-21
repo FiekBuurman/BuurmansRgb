@@ -138,6 +138,30 @@ public sealed class DeviceItemTests
         Assert.Equal(group, DeviceItem.For(device).Group);
     }
 
+    // The simulated WLED stays with the other simulated devices, and goes with their switch.
+    [Theory]
+    [InlineData(DeviceSource.Hardware, "WLED", true)]
+    [InlineData(DeviceSource.Simulated, "Gesimuleerde apparaten", false)]
+    public void For_WhenTheDeviceIsAWled_HasItsHeadingAndWhetherItCanBeRemoved(DeviceSource source, string group, bool canRemove)
+    {
+        var device = TestDevices.Create("wled", "WLED-Bureau", DeviceType.LedStrip, 120, source) with { IsWled = true };
+
+        var item = DeviceItem.For(device);
+
+        Assert.True(item.IsWled);
+        Assert.Equal(group, item.Group);
+        Assert.Equal(canRemove, item.CanRemove);
+    }
+
+    [Fact]
+    public void For_WhenTheDeviceIsNoWled_CannotBeRemoved()
+    {
+        var item = DeviceItem.For(TestDevices.Create("strip", "LED strip", DeviceType.LedStrip, 60));
+
+        Assert.False(item.IsWled);
+        Assert.False(item.CanRemove);
+    }
+
     // A new source without "DeviceSource_<source>" in Strings.resx would end up with "all devices".
     [Fact]
     public void For_EverySource_HasAHeading() =>
