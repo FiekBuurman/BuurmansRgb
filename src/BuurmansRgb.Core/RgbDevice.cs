@@ -19,6 +19,8 @@ public sealed record RgbDevice(string Id, string Name, DeviceType Type, IReadOnl
     // an effect of its own.
     public bool HasDirectMode { get; init; } = true;
 
+    public bool IsWled { get; init; }
+
     public RgbZone GetZone(int zoneIndex)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(zoneIndex);
