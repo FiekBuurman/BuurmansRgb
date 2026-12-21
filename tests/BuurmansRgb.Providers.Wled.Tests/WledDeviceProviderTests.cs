@@ -209,7 +209,7 @@ public sealed class WledDeviceProviderTests : IDisposable
     [Fact]
     public async Task Poll_WhenAWledDoesNotAnswerInTime_ShowsItAsNotReachableAndKeepsPolling()
     {
-        using var provider = TestWledProviders.Create(_time, requestTimeout: TimeSpan.FromMilliseconds(200));
+        using var provider = TestWledProviders.Create(_time, requestTimeout: TimeSpan.FromSeconds(1));
         provider.Load([new WledEntry(_wled.Host, null, null, 0)]);
         await provider.DiscoverAsync(Ct);
         await provider.WhenIdleAsync();
