@@ -7,6 +7,8 @@ public sealed class WledDeviceProviderTests : IDisposable
 {
     private const string DeviceId = "wled:a842e3010203";
 
+    private static readonly TimeSpan OneMillisecond = TimeSpan.FromMilliseconds(1);
+
     private readonly FakeTimeProvider _time = new();
     private readonly FakeWled _wled = FakeWled.Start();
     private readonly WledDeviceProvider _provider;
@@ -266,6 +268,103 @@ public sealed class WledDeviceProviderTests : IDisposable
         await PollAsync(WledDeviceProvider.PollInterval);
 
         Assert.All(_wled.Requests, request => Assert.Equal("GET /json/info", request));
+    }
+
+    [Fact]
+    public async Task Poll_WhenAWledAnswers_AsksItAgainAfterThePollInterval()
+    {
+        await StartAsync(_wled.Host);
+
+        await PollAsync(WledDeviceProvider.PollInterval - OneMillisecond);
+        var requestsBefore = _wled.Requests.Count;
+        await PollAsync(OneMillisecond);
+
+        Assert.Equal(TimeSpan.FromMinutes(2), WledDeviceProvider.PollInterval);
+        Assert.Equal(1, requestsBefore);
+        Assert.Equal(2, _wled.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Poll_WhenAWledStaysGone_KeepsAskingItEveryUnreachablePollInterval()
+    {
+        _wled.IsReachable = false;
+        await StartAsync(_wled.Host);
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+        _wled.IsReachable = true;
+
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+
+        Assert.Equal(TimeSpan.FromSeconds(30), WledDeviceProvider.UnreachablePollInterval);
+        Assert.True(Assert.Single(_provider.Statuses).IsReachable);
+    }
+
+    [Fact]
+    public async Task Poll_WhenAWledStoppedAnswering_AsksItAgainAfterTheUnreachablePollInterval()
+    {
+        await StartAsync(_wled.Host);
+        _wled.IsReachable = false;
+        await PollAsync(WledDeviceProvider.PollInterval);
+        _wled.IsReachable = true;
+
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval - OneMillisecond);
+        var reachableBefore = Assert.Single(_provider.Statuses).IsReachable;
+        await PollAsync(OneMillisecond);
+
+        Assert.False(reachableBefore);
+        Assert.True(Assert.Single(_provider.Statuses).IsReachable);
+    }
+
+    [Fact]
+    public async Task Poll_WhenAWledAnsweredAgain_AsksItAgainAfterThePollInterval()
+    {
+        _wled.IsReachable = false;
+        await StartAsync(_wled.Host);
+        _wled.IsReachable = true;
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+
+        await PollAsync(WledDeviceProvider.PollInterval - OneMillisecond);
+        var requestsBefore = _wled.Requests.Count;
+        await PollAsync(OneMillisecond);
+
+        Assert.Equal(1, requestsBefore);
+        Assert.Equal(2, _wled.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Poll_WhenAnotherWledIsGone_AsksTheOneThatAnswersNoMoreOften()
+    {
+        using var gone = FakeWled.Start("WLED-Kast", "a8:42:e3:0a:0b:0c", 60);
+        gone.IsReachable = false;
+        await StartAsync(gone.Host, _wled.Host);
+
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+        gone.IsReachable = true;
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+        var requestsBefore = _wled.Requests.Count;
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+
+        Assert.All(_provider.Statuses, status => Assert.True(status.IsReachable));
+        Assert.Single(gone.Requests);
+        Assert.Equal(1, requestsBefore);
+        Assert.Equal(2, _wled.Requests.Count);
+    }
+
+    [Fact]
+    public async Task AddAsync_WhenAnotherWledIsGone_DoesNotPostponeAskingThatOne()
+    {
+        using var gone = FakeWled.Start("WLED-Kast", "a8:42:e3:0a:0b:0c", 60);
+        gone.IsReachable = false;
+        await StartAsync(gone.Host);
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval - TimeSpan.FromSeconds(10));
+        gone.IsReachable = true;
+
+        await _provider.AddAsync(_wled.Host, Ct);
+        await PollAsync(TimeSpan.FromSeconds(10));
+
+        Assert.All(_provider.Statuses, status => Assert.True(status.IsReachable));
+        Assert.Single(_wled.Requests);
     }
 
     [Fact]
