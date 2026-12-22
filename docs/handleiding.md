@@ -311,7 +311,8 @@ hem er in BuurmansRgb zelf bij.
   bereikt hem dan via het laatste adres dat je typte. Krijgt hij een ander IP-adres terwijl je
   het oude gebruikte, voeg hem dan opnieuw toe met het nieuwe: ook dan blijven zijn kleuren.
 - **Wat er over het netwerk gaat.** BuurmansRgb vraagt de WLED via HTTP om `/json/info` (naam,
-  MAC-adres, aantal LED's, poort): bij toevoegen en daarna elke 30 seconden. De kleuren gaan via
+  MAC-adres, aantal LED's, poort): bij het starten, bij toevoegen, na slaapstand en
+  daarna elke 2 minuten, of elke 30 seconden zolang hij niet antwoordt. De kleuren gaan via
   UDP naar die poort (standaard 21324, protocol DNRGB), alleen naar de WLED's die je zelf
   toevoegde. Er gaat niets naar internet en BuurmansRgb luistert niet op het netwerk: het leest
   nooit iets van buiten; Windows geeft het verzenden alleen een tijdelijke poort. Bij een vaste
@@ -328,11 +329,13 @@ hem er in BuurmansRgb zelf bij.
   verandert niets in de WLED zelf, ook zijn eigen helderheid niet. Of die eigen helderheid de
   kleuren van BuurmansRgb nog dimt, is met een echte WLED nog niet nagekeken (zie de handtest in
   `ontwikkelaars.md`); lijkt de strip te zwak, zet dan de helderheid in de app van WLED hoger.
-- **Niet bereikbaar.** Antwoordt een WLED niet (stekker eruit, wifi weg), dan staat hij onder
-  "Niet bereikbaar" als grijze kaart met zijn naam, "Niet bereikbaar · <adres>" en alleen
-  Weghalen. Hij telt dan niet mee bij Hele huis ("x van y aan") en staat niet op Kleur. Komt hij
-  terug, dan is hij binnen 30 seconden weer gewoon, met zijn kleur en effect, zonder herstart.
-  Verversen zoekt ook meteen opnieuw naar de WLED's.
+- **Niet bereikbaar.** Antwoordt een WLED niet (stekker eruit, wifi weg), dan staat hij na
+  hooguit zo'n 2 minuten onder "Niet bereikbaar" als grijze kaart met zijn naam, "Niet bereikbaar
+  · <adres>" en alleen Weghalen. Hij telt dan niet mee bij Hele huis ("x van y aan") en staat niet
+  op Kleur. Komt hij terug, dan is hij binnen 30 seconden weer gewoon, met zijn kleur en effect,
+  zonder herstart. Verander je in WLED zelf de naam, het aantal LED's of de poort, of
+  krijgt hij achter zijn `.local`-naam een ander IP-adres, dan ziet BuurmansRgb dat ook na hooguit
+  zo'n 2 minuten. Wil je niet wachten, kies dan Verversen: dat vraagt het meteen aan alle WLED's.
 - **Weghalen** onderaan de kaart van een WLED (ook een grijze) haalt hem uit de lijst en uit
   `settings.json` (zie `wledDevices` bij "settings.json"). BuurmansRgb stuurt hem dan niets meer,
   dus hij gaat terug naar zijn eigen effect; met WLED toevoegen zet je hem er weer bij. Er komt
