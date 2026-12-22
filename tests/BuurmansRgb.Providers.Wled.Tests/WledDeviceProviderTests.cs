@@ -381,6 +381,66 @@ public sealed class WledDeviceProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task RestoreDevices_WhenTheLedCountChanged_UpdatesTheDeviceAfterTheUnreachablePollInterval()
+    {
+        await StartAsync(_wled.Host);
+        _wled.LedCount = 60;
+
+        _provider.RestoreDevices();
+        await _provider.WhenIdleAsync();
+        var requestsBefore = _wled.Requests.Count;
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+
+        Assert.Equal(1, requestsBefore);
+        Assert.Equal(60, Assert.Single(await _provider.DiscoverAsync(Ct)).LedCount);
+    }
+
+    [Fact]
+    public async Task RestoreDevices_WhenCalledAgain_DoesNotPostponeTheQuestion()
+    {
+        await StartAsync(_wled.Host);
+        _provider.RestoreDevices();
+        await PollAsync(TimeSpan.FromSeconds(8));
+
+        _provider.RestoreDevices();
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval - TimeSpan.FromSeconds(8));
+
+        Assert.Equal(2, _wled.Requests.Count);
+    }
+
+    [Fact]
+    public async Task RestoreDevices_WhenTheQuestionWasDueDuringSleep_DoesNotAskAtOnce()
+    {
+        var time = new SleepingTimeProvider();
+        using var provider = TestWledProviders.Create(time);
+        provider.Load([new WledEntry(_wled.Host, null, null, 0)]);
+        await provider.DiscoverAsync(Ct);
+        await provider.WhenIdleAsync();
+        time.Sleep(TimeSpan.FromHours(8));
+
+        provider.RestoreDevices();
+        time.Advance(WledDeviceProvider.UnreachablePollInterval - OneMillisecond);
+        await provider.WhenIdleAsync();
+        var requestsBefore = _wled.Requests.Count;
+        time.Advance(OneMillisecond);
+        await provider.WhenIdleAsync();
+
+        Assert.Equal(1, requestsBefore);
+        Assert.Equal(2, _wled.Requests.Count);
+    }
+
+    [Fact]
+    public async Task RestoreDevices_WhenNotStarted_AsksNothing()
+    {
+        _provider.Load([new WledEntry(_wled.Host, null, null, 0)]);
+
+        _provider.RestoreDevices();
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
+
+        Assert.Empty(_wled.Requests);
+    }
+
+    [Fact]
     public async Task TryAsync_WhenAWledAnswers_FindsItWithoutAddingIt()
     {
         var check = await _provider.TryAsync(_wled.Host, Ct);
@@ -516,5 +576,14 @@ public sealed class WledDeviceProviderTests : IDisposable
         var packet = _wled.Packets[0];
         _wled.ClearPackets();
         return packet;
+    }
+
+    private sealed class SleepingTimeProvider : FakeTimeProvider
+    {
+        private long _slept;
+
+        public override long GetTimestamp() => base.GetTimestamp() + _slept;
+
+        public void Sleep(TimeSpan duration) => _slept += (long)(duration.TotalSeconds * TimestampFrequency);
     }
 }
