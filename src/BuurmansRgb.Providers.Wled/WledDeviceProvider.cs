@@ -6,11 +6,12 @@ namespace BuurmansRgb.Providers.Wled;
 
 // The WLEDs the user added by address. Each is a device while it answers /json/info, which the
 // provider asks every PollInterval; one that does not answer is only in Statuses and is asked every
-// UnreachablePollInterval, without asking the others more often. The colors go as DNRGB packets
-// over UDP. WLED drops them after WledPacket.TimeoutSeconds and goes back to its own effect, so the
-// last frame goes again every KeepAliveInterval while the engine runs, black too. After Dispose
-// nothing goes out, so WLED shows its own effect again when the engine stops.
-public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
+// UnreachablePollInterval, without asking the others more often. After sleep each is asked within
+// UnreachablePollInterval, not at once: the network may not be back yet. The colors go as DNRGB
+// packets over UDP. WLED drops them after WledPacket.TimeoutSeconds and goes back to its own
+// effect, so the last frame goes again every KeepAliveInterval while the engine runs, black too.
+// After Dispose nothing goes out, so WLED shows its own effect again when the engine stops.
+public sealed class WledDeviceProvider : IRescannableDeviceProvider, IRestorableDeviceProvider, IDisposable
 {
     public static TimeSpan PollInterval { get; } = TimeSpan.FromMinutes(2);
 
@@ -173,6 +174,30 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
     {
         await Enqueue(PollAllAsync).WaitAsync(ct).ConfigureAwait(false);
         return RescanOutcome.Rescanned;
+    }
+
+    public void RestoreDevices()
+    {
+        lock (_gate)
+        {
+            if (!_started || _disposed)
+            {
+                return;
+            }
+
+            var now = Now;
+            var soon = now + UnreachablePollInterval;
+            foreach (var entry in _entries)
+            {
+                var next = NextPollLocked(entry.Host);
+                if (next < now || next > soon)
+                {
+                    _nextPolls[entry.Host] = soon;
+                }
+            }
+
+            SchedulePollLocked();
+        }
     }
 
     // Asks the address for /json/info without adding it.
