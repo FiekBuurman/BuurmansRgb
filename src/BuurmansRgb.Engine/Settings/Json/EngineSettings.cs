@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using BuurmansRgb.Contracts;
 using BuurmansRgb.Core;
 using BuurmansRgb.Engine.Lighting;
+using BuurmansRgb.Providers.Wled;
 
 namespace BuurmansRgb.Engine.Settings;
 
@@ -88,6 +89,11 @@ internal sealed record EngineSettings : LightingStateSettings
     // the file; an id that is not text reads as null (LenientJson) and is left out.
     public List<string?>? DismissedOtherRgbSoftware { get; set; }
 
+    // "wledDevices": the WLEDs the user added on Apparaten (WledDeviceProvider.Entries), in the
+    // order they were added. Null instead of empty, so the default settings stay out of the file; a
+    // WLED that is not an object reads as null and is left out.
+    public List<WledDeviceSettings?>? WledDevices { get; set; }
+
     public static EngineSettings CreateDefault() => new() { AutoStartChosen = false };
 
     // The settings of a new installation, for a pc without settings.json: the devices go off while
@@ -105,6 +111,14 @@ internal sealed record EngineSettings : LightingStateSettings
     public EngineSettings WithDismissedOtherRgbSoftware(IReadOnlyList<string> ids) => this with
     {
         DismissedOtherRgbSoftware = ids.Count > 0 ? [.. ids] : null,
+    };
+
+    public IReadOnlyList<WledEntry> ReadWledDevices() =>
+        [.. (WledDevices ?? []).Select(wled => wled?.ToEntry()).OfType<WledEntry>()];
+
+    public EngineSettings WithWledDevices(IReadOnlyList<WledEntry> entries) => this with
+    {
+        WledDevices = entries.Count > 0 ? [.. entries.Select(WledDeviceSettings.From)] : null,
     };
 
     public IReadOnlyList<RgbColor> ReadCustomColors() =>

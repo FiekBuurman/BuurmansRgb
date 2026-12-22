@@ -16,7 +16,7 @@ namespace BuurmansRgb.Engine.Lighting;
 // simulated devices showed for about a second at every start of the engine on a pc with lamps.
 //
 // HadRealDevices is a fact the switch records, not a choice: it goes to true as soon as a real
-// device is in the list, in any mode, and the host keeps it in settings.json so it also counts
+// device other than a WLED is in the list, in any mode, and the host keeps it in settings.json so it also counts
 // after a restart while OpenRGB is not running yet. Someone with real devices whose OpenRGB went
 // away then sees no simulated devices in place of their own. Only the file sets it back.
 internal sealed class SimulatedDevicesSwitch : IDisposable
@@ -163,11 +163,14 @@ internal sealed class SimulatedDevicesSwitch : IDisposable
     // HadRealDevices true just now, so the caller raises HadRealDevicesChanged outside the lock.
     // Neither the lighting nor the switchable provider calls back into this while holding its own
     // lock, and the lighting fetches the devices again on the thread pool, so this cannot deadlock.
+    // A WLED hides the simulated devices while it answers, but is not recorded: HadRealDevices tells
+    // the app that a lost OpenRGB is a lost connection, and a pc with only WLEDs has no OpenRGB to lose.
     private bool UpdateLocked()
     {
         var hasRealDevices = _lighting.Devices.Any(device => device.Source == DeviceSource.Hardware);
-        var sawRealDevices = hasRealDevices && !_hadRealDevices;
-        _hadRealDevices |= hasRealDevices;
+        var hasOpenRgbDevices = _lighting.Devices.Any(device => device.Source == DeviceSource.Hardware && !device.IsWled);
+        var sawRealDevices = hasOpenRgbDevices && !_hadRealDevices;
+        _hadRealDevices |= hasOpenRgbDevices;
         _simulated.IsEnabled = _mode switch
         {
             SimulatedDevicesMode.Always => true,

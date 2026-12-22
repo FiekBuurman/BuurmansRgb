@@ -24,7 +24,8 @@ public sealed class SimulatedDeviceProviderTests
             controller => AssertDevice(controller, DeviceType.LedStrip, 20),
             lighting => AssertDevice(lighting, DeviceType.Case, 10),
             mouse => AssertDevice(mouse, DeviceType.Mouse, 12),
-            headset => AssertDevice(headset, DeviceType.Headset, 2));
+            headset => AssertDevice(headset, DeviceType.Headset, 2),
+            wled => AssertDevice(wled, DeviceType.LedStrip, 100));
     }
 
     // The simulated devices never go away, so a search finds them all again and keeps their lengths.
@@ -49,11 +50,26 @@ public sealed class SimulatedDeviceProviderTests
     {
         var provider = new SimulatedDeviceProvider();
 
-        var names = (await provider.DiscoverAsync(Ct)).Select(device => device.Name).ToList();
+        var devices = await provider.DiscoverAsync(Ct);
 
-        Assert.All(names, name => Assert.StartsWith("Gesimuleerd", name, StringComparison.Ordinal));
+        var names = devices.Select(device => device.Name).ToList();
+        Assert.All(devices.Where(device => !device.IsWled), device => Assert.StartsWith("Gesimuleerd", device.Name, StringComparison.Ordinal));
         Assert.Equal(names.Count, names.Distinct().Count());
         Assert.Contains("Gesimuleerd toetsenbord", names);
+        Assert.Contains("WLED achter monitor", names);
+    }
+
+    [Fact]
+    public async Task DiscoverAsync_WhenListingTheSimulatedDevices_HasOneSimulatedWled()
+    {
+        var provider = new SimulatedDeviceProvider();
+
+        var devices = await provider.DiscoverAsync(Ct);
+
+        var wled = Assert.Single(devices, device => device.IsWled);
+        Assert.Equal(("simulated-wled", "WLED achter monitor", DeviceType.LedStrip, 100), (wled.Id, wled.Name, wled.Type, wled.LedCount));
+        Assert.Equal(DeviceSource.Simulated, wled.Source);
+        Assert.Single(wled.Zones);
     }
 
     [Fact]
@@ -284,6 +300,7 @@ public sealed class SimulatedDeviceProviderTests
                 ("simulated-mouse", "Right side", "Rechterkant"),
                 ("simulated-headset", "Left ear cup", "Linkeroorschelp"),
                 ("simulated-headset", "Right ear cup", "Rechteroorschelp"),
+                ("simulated-wled", "Strip", "Strip"),
             ],
             devices.SelectMany(device => device.Zones.Select(zone => (device.Id, zone.Key, zone.Name))));
     }

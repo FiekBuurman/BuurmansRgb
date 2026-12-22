@@ -1,13 +1,17 @@
 using BuurmansRgb.UI.Services;
+using BuurmansRgb.UI.ViewModels;
 
 namespace BuurmansRgb.UI.Tests;
 
 // The dialogs of the window for a test: each answers with what the test sets, and opens nothing.
 // Without an answer it does what a MainViewModel without dialogs does (NoDialogs): no file is
 // chosen, a scene or own effect goes without a question, and a restore is not done. The chosen
-// files are read and written for real (UserFiles), in a folder of the test.
-internal sealed class FakeDialogs : IFileDialogs, IConfirmDialogs
+// files are read and written for real (UserFiles), in a folder of the test. The window of "WLED
+// toevoegen" is not shown; the test gets its view model in AddWledShown and acts on it.
+internal sealed class FakeDialogs : IFileDialogs, IConfirmDialogs, IWledDialogs
 {
+    public List<WledAddViewModel> AddWledShown { get; } = [];
+
     // With the suggested name.
     public Func<string, string?>? ChooseBackupToSave { get; set; }
 
@@ -52,4 +56,6 @@ internal sealed class FakeDialogs : IFileDialogs, IConfirmDialogs
     bool IConfirmDialogs.ConfirmDeleteCustomEffect(string name) => ConfirmDeleteCustomEffect?.Invoke(name) ?? NoDialogs.Instance.ConfirmDeleteCustomEffect(name);
 
     bool IConfirmDialogs.ConfirmRestore(string fileName) => ConfirmRestore?.Invoke(fileName) ?? NoDialogs.Instance.ConfirmRestore(fileName);
+
+    void IWledDialogs.ShowAddWled(WledAddViewModel add) => AddWledShown.Add(add);
 }

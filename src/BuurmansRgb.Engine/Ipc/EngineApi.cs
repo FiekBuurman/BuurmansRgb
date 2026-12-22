@@ -8,6 +8,7 @@ using BuurmansRgb.Engine.Profiles;
 using BuurmansRgb.Engine.Programs;
 using BuurmansRgb.Engine.Settings;
 using BuurmansRgb.Engine.Sharing;
+using BuurmansRgb.Providers.Wled;
 
 namespace BuurmansRgb.Engine.Ipc;
 
@@ -31,6 +32,7 @@ internal sealed class EngineApi : IEngineApi, IDisposable
     private readonly Action? _restart;
     private readonly OtherRgbSoftwareCheck? _otherRgbSoftware;
     private readonly ISettingsTransfer? _settingsTransfer;
+    private readonly WledDeviceProvider? _wled;
     private readonly SceneSharing _sharing;
     private readonly PreviewFrames _frames;
 
@@ -45,6 +47,7 @@ internal sealed class EngineApi : IEngineApi, IDisposable
     {
         ArgumentNullException.ThrowIfNull(services);
         _settingsTransfer = services.SettingsTransfer;
+        _wled = services.Wled;
         _sharing = new SceneSharing(services.Profiles, services.Lighting, services.CustomEffects);
         _restart = services.Restart;
         _otherRgbSoftware = services.OtherRgbSoftware;
@@ -85,6 +88,7 @@ internal sealed class EngineApi : IEngineApi, IDisposable
             (() => _customEffects?.Changed += OnCustomEffectsChanged, () => _customEffects?.Changed -= OnCustomEffectsChanged),
             (() => _autoStart?.Changed += OnOptionsChanged, () => _autoStart?.Changed -= OnOptionsChanged),
             (() => _otherRgbSoftware?.Changed += OnOtherRgbSoftwareChanged, () => _otherRgbSoftware?.Changed -= OnOtherRgbSoftwareChanged),
+            (() => _wled?.StatusesChanged += OnWledDevicesChanged, () => _wled?.StatusesChanged -= OnWledDevicesChanged),
         ];
         foreach (var (listen, _) in _listeners)
         {
@@ -113,6 +117,8 @@ internal sealed class EngineApi : IEngineApi, IDisposable
     public event EventHandler? CustomEffectsChanged;
 
     public event EventHandler? OtherRgbSoftwareChanged;
+
+    public event EventHandler? WledDevicesChanged;
 
     // Zones alike is read after the devices; when it changes in between, DevicesChanged follows.
     public Task<IReadOnlyList<DeviceInfo>> GetDevicesAsync(CancellationToken ct = default)
@@ -326,6 +332,24 @@ internal sealed class EngineApi : IEngineApi, IDisposable
         return Task.CompletedTask;
     }
 
+    // Without the provider (in tests) there are none, and none can be added.
+    public Task<IReadOnlyList<WledDeviceInfo>> GetWledDevicesAsync(CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<WledDeviceInfo>>(
+            [.. (_wled?.Statuses ?? []).Select(status => new WledDeviceInfo(status.Host, status.Id, status.Name, status.LedCount, status.IsReachable))]);
+
+    public async Task<WledProbeResult> TryWledAsync(string address, CancellationToken ct = default) =>
+        ToProbeResult(await WledOrThrow().TryAsync(address ?? throw new ArgumentNullException(nameof(address)), ct));
+
+    public async Task<WledProbeResult> AddWledAsync(string address, CancellationToken ct = default) =>
+        ToProbeResult(await WledOrThrow().AddAsync(address ?? throw new ArgumentNullException(nameof(address)), ct));
+
+    public Task RemoveWledAsync(string idOrHost, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(idOrHost);
+        _wled?.Remove(idOrHost);
+        return Task.CompletedTask;
+    }
+
     // On the IPC thread of this call: the events of what the restore changes go out before the answer.
     public Task<byte[]> ExportSettingsAsync(CancellationToken ct = default) =>
         Task.FromResult(SettingsTransferOrThrow().Export());
@@ -535,11 +559,31 @@ internal sealed class EngineApi : IEngineApi, IDisposable
 
     private void OnOtherRgbSoftwareChanged(object? sender, EventArgs e) => OtherRgbSoftwareChanged?.Invoke(this, EventArgs.Empty);
 
+    private void OnWledDevicesChanged(object? sender, EventArgs e) => WledDevicesChanged?.Invoke(this, EventArgs.Empty);
+
     private CustomEffectLibrary CustomEffectsOrThrow() =>
         _customEffects ?? throw new InvalidOperationException("This engine keeps no own effects.");
 
     private ISettingsTransfer SettingsTransferOrThrow() =>
         _settingsTransfer ?? throw new InvalidOperationException("This engine cannot back up its settings.");
+
+    private WledDeviceProvider WledOrThrow() =>
+        _wled ?? throw new InvalidOperationException("This engine has no WLEDs.");
+
+    private static WledProbeResult ToProbeResult(WledCheck check) =>
+        new(
+            check.Outcome switch
+            {
+                WledCheckOutcome.Found => WledProbeOutcome.Found,
+                WledCheckOutcome.Added => WledProbeOutcome.Added,
+                WledCheckOutcome.AlreadyAdded => WledProbeOutcome.AlreadyAdded,
+                WledCheckOutcome.InvalidAddress => WledProbeOutcome.InvalidAddress,
+                WledCheckOutcome.Unreachable => WledProbeOutcome.Unreachable,
+                WledCheckOutcome.NotWled => WledProbeOutcome.NotWled,
+                _ => throw new ArgumentOutOfRangeException(nameof(check), check.Outcome, null),
+            },
+            check.Name,
+            check.LedCount);
 
     // On the render thread at each step of a count, and on an IPC thread at a change; the state is
     // only read for a listener. Two threads can send their states in another order than the

@@ -61,6 +61,10 @@ public partial interface IEngineApi
     // GetOtherRgbSoftwareAsync then gives the new list.
     event EventHandler OtherRgbSoftwareChanged;
 
+    // Raised when the WLEDs added on Apparaten changed: one was added or removed, became reachable
+    // or not, or told another name or LED count. GetWledDevicesAsync then gives the new list.
+    event EventHandler WledDevicesChanged;
+
     Task<IReadOnlyList<DeviceInfo>> GetDevicesAsync(CancellationToken ct = default);
 
     // The effects of the engine itself; the own effects of the user come from GetCustomEffectsAsync.
@@ -223,6 +227,26 @@ public partial interface IEngineApi
     // ("dismissedOtherRgbSoftware"), and only taking it out there shows it again.
     // OtherRgbSoftwareChanged follows. Throws for an id the engine does not know.
     Task DismissOtherRgbSoftwareAsync(string id, CancellationToken ct = default);
+
+    // The WLEDs the user added on Apparaten, in the order they were added, reachable or not: only a
+    // reachable one is in GetDevicesAsync, as a device with DeviceInfo.IsWled. The engine asks each
+    // for /json/info every 2 minutes, and one that does not answer every 30 seconds. An engine
+    // before WLED answers a call of this or the three calls below with an error that
+    // EngineRpc.IsUnknownToEngine recognizes.
+    Task<IReadOnlyList<WledDeviceInfo>> GetWledDevicesAsync(CancellationToken ct = default);
+
+    // Asks the address, an IP address or host name such as wled-bureau.local, for /json/info
+    // without adding it: Found with the name and LED count of the WLED, or why not.
+    Task<WledProbeResult> TryWledAsync(string address, CancellationToken ct = default);
+
+    // Adds the address once a WLED answers there, kept in settings.json ("wledDevices"); it then
+    // comes in GetDevicesAsync. Nothing is added when no WLED answers. WledDevicesChanged and
+    // DevicesChanged follow.
+    Task<WledProbeResult> AddWledAsync(string address, CancellationToken ct = default);
+
+    // Removes the WLED by its device id or by the address it was added by; its colors stop at once,
+    // so it goes back to its own program. Nothing for one the engine does not know (any more).
+    Task RemoveWledAsync(string idOrHost, CancellationToken ct = default);
 
     // "Instellingen bewaren…": a zip with settings.json, profiles.json and effects.json as the
     // engine has them now (SettingsBackup), a change of the last moment that still waited written

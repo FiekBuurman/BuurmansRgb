@@ -58,24 +58,10 @@ public partial class ConfirmDialog : Window
     internal static ConfirmDialog For(Window owner, string question, string? detail = null, string? confirmText = null) =>
         new(question, detail, confirmText) { Owner = owner };
 
-    // SizeToContent measures the window with the frame of Windows, which the WindowChrome takes
-    // away; WPF does not measure again on its own, which left empty space on the right and at
-    // the bottom. Measured again, the window is its content plus its border. WPF already centered
-    // it on its owner with the size of before, so it shrinks around its center and stays in the
-    // middle of the owner; a window that is put somewhere itself stays there.
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        var before = RenderSize;
-        InvalidateMeasure();
-        UpdateLayout();
-        if (WindowStartupLocation == WindowStartupLocation.Manual || before.Width == 0 || before.Height == 0)
-        {
-            return;
-        }
-
-        Left -= (RenderSize.Width - before.Width) / 2;
-        Top -= (RenderSize.Height - before.Height) / 2;
+        DialogSize.FitContent(this);
     }
 
     private void OnConfirmClick(object sender, RoutedEventArgs e)

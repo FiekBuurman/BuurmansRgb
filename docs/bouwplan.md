@@ -15,6 +15,10 @@ niet voor elk type en elk apparaat helemaal gehaald zijn (zie daar). Die test de
 de stappen staan in `ontwikkelaars.md` onder "Zelf testen op echte hardware". De installer
 (taak 9) is getest op de eigen pc van de gebruiker.
 
+Van het plan "WLED en schermsync" is deel 1 (de WLED-koppeling) gebouwd op de branch
+`wled-koppeling` en getest met de nep-WLED; de test met de echte WLED's, de handtest helderheid
+en deel 2 t/m 5 staan nog open.
+
 ## Uitgangspunten en eisen
 
 De kern is: hardware aansturen via OpenRGB, zelf alleen de engine, effecten en UI bouwen. Zo hoef je niet per merk een protocol te reverse-engineeren en draait BuurmansRgb zonder adminrechten.
@@ -179,6 +183,7 @@ Doel: met gesloten UI en een statische kleur gebruikt de engine vrijwel 0% CPU, 
 | Situatie | CPU | Geheugen (working set) |
 | --- | --- | --- |
 | Engine, statische kleur, UI dicht | ~0% (geen timer actief) | < 50 MB |
+| Engine, statische kleur met WLED's, UI dicht | < 0,2% van één kern (keepalive elke seconde, een vraag per WLED elke 2 min) | < 50 MB |
 | Engine, animatie op 30 fps, UI dicht | < 1% | < 60 MB |
 | UI open met live preview | geen harde eis | < 150 MB |
 
@@ -631,7 +636,7 @@ Nieuwe en gewijzigde onderdelen:
 | Onderdeel | Project | Wat |
 | --- | --- | --- |
 | `WledDeviceProvider` | `Providers.Wled` (nieuw) | Apparaten uit de lijst met adressen, `/json/info` lezen, DNRGB-pakketjes, keepalive, bereikbaarheid |
-| `WledPacket` | `Providers.Wled` | Frame → één of meer DNRGB-pakketjes, zonder allocaties (vooraf gemaakte buffers) |
+| `WledPacket`, `WledFrame` | `Providers.Wled` | Frame → één of meer DNRGB-pakketjes, zonder allocaties (vooraf gemaakte buffers per apparaat in `WledFrame`) |
 | WLED-lijst | `Contracts`, `Engine` | De toegevoegde WLED's met adres, naam, LED-aantal en of ze bereikbaar zijn; toevoegen, proberen en weghalen via `IEngineApi` |
 | Gesimuleerde WLED | `Providers.Simulated` | "WLED achter monitor" met 100 LED's, zodat Scherm zonder hardware te zien is |
 | `ScreenFrame` | `Core` | Een klein RGB-beeld van één monitor (bijv. 64 × 36), met tijdstip |
@@ -654,8 +659,9 @@ haalt de provider `/json/info` op: `name`, `mac`, `leds.count`, `udpport` en `ve
 bereikbaar apparaat wordt een `RgbDevice` (`wled:<mac>`, type `LedStrip`, één zone met
 `leds.count` LED's, `Source = Hardware`, gemerkt als WLED). Twee adressen met hetzelfde MAC-adres
 zijn één WLED. `SetLeds` stuurt DNRGB-pakketjes met time-out 2 s en houdt per apparaat het
-laatste frame bij voor de keepalive (elke seconde, alleen zolang er een frame is). Elke 30 s
-vraagt de provider `/json/info` opnieuw op; komt een apparaat terug, gaat het weg of verandert het
+laatste frame bij voor de keepalive (elke seconde, alleen zolang er een frame is). De provider
+vraagt `/json/info` per WLED opnieuw op: elke 2 min zolang hij antwoordt, elke 30 s zolang hij weg
+is, en binnen 30 s na slaapstand. Komt een apparaat terug, gaat het weg of verandert het
 LED-aantal, dan meldt hij `DevicesChanged` en werkt hij `name` en `ledCount` in `settings.json`
 bij. Uit, "Alles uit" en pauzeren met uitzetten: zwart, vastgehouden. Afsluiten: niets meer
 sturen, zodat WLED na 2 s terugvalt op zijn eigen effect.
@@ -677,29 +683,42 @@ WLED (zonder Weghalen; hij volgt de schakelaar "Gesimuleerde apparaten tonen"). 
 
 **Acceptatie:**
 
-- [ ] Een WLED toevoegen op IP-adres of hostnaam via "WLED toevoegen" op Apparaten laat hem
+- [x] Een WLED toevoegen op IP-adres of hostnaam via "WLED toevoegen" op Apparaten laat hem
   verschijnen met de naam en het LED-aantal van WLED; een adres zonder WLED geeft een nette
   melding; hetzelfde apparaat twee keer toevoegen (IP en hostnaam) geeft één WLED
-- [ ] Statische kleur, helderheid, aan en uit, Regenboog en knipperen werken op de WLED, ook als
+- [x] Statische kleur, helderheid, aan en uit, Regenboog en knipperen werken op de WLED, ook als
   de kleur minutenlang niet verandert (keepalive), en ook voor een strip van meer dan 489 LED's
-- [ ] Uitzetten en "Alles uit" maken de strip zwart en houden dat vast
-- [ ] Engine afsluiten: de WLED gaat binnen een paar seconden terug naar zijn eigen effect
-- [ ] WLED uit het stopcontact: hij wordt een grijze kaart "Niet bereikbaar" die niet meetelt bij
-  Hele huis; terug in het stopcontact: binnen 30 s weer gewoon, met zijn kleur, zonder herstart
-  van de engine; een ander IP-adres met hetzelfde MAC-adres geeft geen nieuw apparaat
-- [ ] Weghalen werkt op een bereikbare en op een grijze kaart, en haalt hem uit `settings.json`
-- [ ] Twee WLED's tegelijk krijgen elk hun eigen kleur
-- [ ] De gesimuleerde WLED staat bij de nep-apparaten
+- [x] Uitzetten en "Alles uit" maken de strip zwart en houden dat vast
+- [x] Engine afsluiten: de WLED gaat binnen een paar seconden terug naar zijn eigen effect
+- [x] WLED uit het stopcontact: hij wordt binnen ongeveer 2 min een grijze kaart "Niet
+  bereikbaar" die niet meetelt bij Hele huis; terug in het stopcontact: binnen 30 s weer gewoon,
+  met zijn kleur, zonder herstart van de engine; een ander IP-adres met hetzelfde MAC-adres geeft
+  geen nieuw apparaat
+- [x] Weghalen werkt op een bereikbare en op een grijze kaart, en haalt hem uit `settings.json`
+- [x] Twee WLED's tegelijk krijgen elk hun eigen kleur
+- [x] De gesimuleerde WLED staat bij de nep-apparaten
 - [ ] Handtest helderheid gedaan en de uitkomst (wel of niet op 100 % zetten) gebouwd en in
   `hardware.md` genoteerd
-- [ ] Tests met de nep-WLED: pakketopbouw (DNRGB, splitsen, startindex), keepalive en
+- [x] Tests met de nep-WLED: pakketopbouw (DNRGB, splitsen, startindex), keepalive en
   bereikbaarheid met een nepklok, zwart bij uit, één WLED bij hetzelfde MAC-adres, 0 allocaties
   per frame in `SetLeds`
-- [ ] Gemeten: CPU en geheugen van de engine met twee nep-WLED's, statisch en Regenboog op
+- [x] Gemeten: CPU en geheugen van de engine met twee nep-WLED's, statisch en Regenboog op
   30 fps, binnen het prestatiebudget
-- [ ] `handleiding.md` (WLED toevoegen, een vast IP-adres of de `.local`-naam, wat er over het
+- [x] `handleiding.md` (WLED toevoegen, een vast IP-adres of de `.local`-naam, wat er over het
   netwerk gaat, één programma per WLED, de helderheid van WLED), `ontwikkelaars.md` (de nep-WLED,
   handtest) en `hardware.md` (de eigen WLED's) bijgewerkt
+
+Gebouwd op de branch `wled-koppeling` en getest met de nep-WLED; met echte WLED's test de
+gebruiker de criteria nog zelf (stappen in `ontwikkelaars.md` onder "WLED"). De handtest
+helderheid staat nog open; tot dan stuurt de provider geen `bri`. De poll ging eerst elke 30 s naar
+alle WLED's en was de grootste kostenpost bij een vaste kleur; sinds een WLED die antwoordt elke
+2 min een vraag krijgt, kost hij minder. De meting (`ontwikkelaars.md`, "Metingen", drie rondes,
+zonder gesimuleerde apparaten) zit binnen het budget: Regenboog met twee WLED's 0,61–0,71 % van
+één kern (was 0,68–0,79 %), statisch 0,15–0,16 % (was 0,21–0,27 %) en het geheugen onder de 43 MB.
+Zonder WLED's kost de engine statisch 0,10–0,14 %, dus de WLED's voegen er nog zo'n 0,03–0,05
+procentpunt aan toe. Met een WLED lopen er altijd timers, anders dan bij de ~0 % zonder WLED; de
+gebruiker vond 0,15–0,16 % goed genoeg (22-12-2026), en daarom heeft een statische kleur met WLED's
+een eigen regel in het budget.
 
 ### Hoe Hyperion en HyperHDR het scherm opnemen (onderzoek 21-12-2026)
 

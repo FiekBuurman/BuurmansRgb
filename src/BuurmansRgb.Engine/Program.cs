@@ -14,6 +14,7 @@ using BuurmansRgb.Engine.Tray;
 using BuurmansRgb.Platform;
 using BuurmansRgb.Providers.OpenRgb;
 using BuurmansRgb.Providers.Simulated;
+using BuurmansRgb.Providers.Wled;
 
 namespace BuurmansRgb.Engine;
 
@@ -113,7 +114,9 @@ internal static class Program
 
         var simulatedDevices = SwitchableDeviceProvider.For(new SimulatedDeviceProvider());
         using var openRgb = OpenRgbDeviceProvider.ForLocalServer();
-        using var lighting = new LightingController([simulatedDevices, openRgb]);
+        // Disposed after the lighting, and from then on sends nothing, so each WLED goes back to its own program.
+        using var wled = WledDeviceProvider.Create();
+        using var lighting = new LightingController([simulatedDevices, openRgb, wled]);
         using var simulatedDevicesSwitch = new SimulatedDevicesSwitch(simulatedDevices, lighting, openRgb);
         using var zoneLengths = new ZoneLengthKeeper(lighting);
 
@@ -175,7 +178,8 @@ internal static class Program
             autoStart: autoStart,
             firstRun: options.FirstRun,
             otherRgbSoftware: otherRgbSoftware,
-            files: SettingsFolder.Default);
+            files: SettingsFolder.Default,
+            wled: wled);
         services = new EngineServices
         {
             Lighting = lighting,
@@ -194,6 +198,7 @@ internal static class Program
             Restart = () => requestRestart?.Invoke(),
             OtherRgbSoftware = otherRgbSoftware,
             SettingsTransfer = host,
+            Wled = wled,
         };
 
         using var context = new TrayApplicationContext(

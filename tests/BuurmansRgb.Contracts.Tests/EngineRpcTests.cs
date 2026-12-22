@@ -12,7 +12,7 @@ public sealed class EngineRpcTests : IDisposable
     // its own source.
     private static readonly IReadOnlyList<DeviceInfo> RpcDevices =
     [
-        new("strip", "LED strip", DeviceType.LedStrip, 30, [new RgbZone("Strip", 30, 1, 60)]) { Source = DeviceSource.Simulated },
+        new("strip", "LED strip", DeviceType.LedStrip, 30, [new RgbZone("Strip", 30, 1, 60)]) { Source = DeviceSource.Simulated, IsWled = true },
         new("board", "Motherboard", DeviceType.Motherboard, 5, [RgbZone.Fixed("Mainboard", 4), new RgbZone("ARGB header", 0, 0, 120), RgbZone.Fixed("RGB header", 1)])
         {
             Source = DeviceSource.Hardware,
@@ -112,6 +112,7 @@ public sealed class EngineRpcTests : IDisposable
         Assert.Null(devices[0].Zones[0].LedNames);
         Assert.Equal([true, false, true], devices.Select(device => device.HasDirectMode));
         Assert.Equal([false, true, false], devices.Select(device => device.ZonesAlike));
+        Assert.Equal([true, false, false], devices.Select(device => device.IsWled));
     }
 
     [Fact]
@@ -664,6 +665,51 @@ public sealed class EngineRpcTests : IDisposable
         Assert.Equal([new OtherRgbSoftware("signalrgb", "SignalRGB"), new OtherRgbSoftware("openrgb", "OpenRGB")], found);
         Assert.Equal(["dismiss signalrgb"], _api.Calls);
         await changed.Task.WaitAsync(TestTimeouts.Short, Ct);
+    }
+
+    // The WLEDs come over the pipe reachable or not, and an address to try, add or remove goes back
+    // with the answer of the WLED.
+    [Fact]
+    public async Task Wled_CrossesThePipeBothWays()
+    {
+        var client = await ConnectAsync();
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.Api.WledDevicesChanged += (_, _) => changed.TrySetResult();
+        WledDeviceInfo kast = new("192.168.1.41", null, "192.168.1.41", 0, false);
+        _api.WledDevices = [kast];
+        _api.WledProbes["wled-bureau.local"] = new WledProbeResult(WledProbeOutcome.Found, "WLED-Bureau", 120);
+
+        var listed = await client.Api.GetWledDevicesAsync(Ct);
+        var tried = await client.Api.TryWledAsync("wled-bureau.local", Ct);
+        var added = await client.Api.AddWledAsync("wled-bureau.local", Ct);
+        var unreachable = await client.Api.AddWledAsync("192.168.1.99", Ct);
+        await client.Api.RemoveWledAsync("192.168.1.41", Ct);
+
+        Assert.Equal([kast], listed);
+        Assert.Equal(new WledProbeResult(WledProbeOutcome.Found, "WLED-Bureau", 120), tried);
+        Assert.Equal(new WledProbeResult(WledProbeOutcome.Added, "WLED-Bureau", 120), added);
+        Assert.Equal(new WledProbeResult(WledProbeOutcome.Unreachable), unreachable);
+        Assert.Equal(["wled try wled-bureau.local", "wled add wled-bureau.local", "wled add 192.168.1.99", "wled remove 192.168.1.41"], _api.Calls);
+        Assert.Equal([new WledDeviceInfo("wled-bureau.local", "wled:wled-bureau.local", "WLED-Bureau", 120, true)], await client.Api.GetWledDevicesAsync(Ct));
+        await changed.Task.WaitAsync(TestTimeouts.Short, Ct);
+    }
+
+    // An engine from before WLED: the settings app sees that it does not know the WLEDs, not an
+    // error of the engine, and leaves them out.
+    [Fact]
+    public async Task GetWledDevicesAsync_OlderEngine_IsUnknownToEngine()
+    {
+        var pipe = EngineRpc.CreateServerStream(_pipeName);
+        var accepted = pipe.WaitForConnectionAsync(Ct);
+        _client = await EngineConnection.ConnectAsync(_pipeName, TestTimeouts.Short, Ct);
+        await accepted;
+        _server = new JsonRpc(new HeaderDelimitedMessageHandler(pipe, new SystemTextJsonFormatter()));
+        _server.AddLocalRpcTarget(new OlderEngineApi());
+        _server.StartListening();
+
+        var exception = await Assert.ThrowsAnyAsync<Exception>(() => _client.Api.GetWledDevicesAsync(Ct));
+
+        Assert.True(EngineRpc.IsUnknownToEngine(exception), exception.ToString());
     }
 
     [Fact]

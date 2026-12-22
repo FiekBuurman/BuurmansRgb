@@ -7,6 +7,7 @@ using BuurmansRgb.Engine.Power;
 using BuurmansRgb.Engine.Profiles;
 using BuurmansRgb.Engine.Programs;
 using BuurmansRgb.Engine.Settings;
+using BuurmansRgb.Providers.Wled;
 
 namespace BuurmansRgb.Engine;
 
@@ -31,7 +32,8 @@ internal sealed class EngineHost(
     AutoStartSwitch? autoStart = null,
     bool firstRun = false,
     OtherRgbSoftwareCheck? otherRgbSoftware = null,
-    SettingsFolder? files = null) : IEngineHost, ISettingsTransfer, IDisposable
+    SettingsFolder? files = null,
+    WledDeviceProvider? wled = null) : IEngineHost, ISettingsTransfer, IDisposable
 {
     private readonly SettingsTransfer _transfer = new(settingsStore, lighting, files, simulatedDevices, profiles, customEffects);
 
@@ -96,6 +98,11 @@ internal sealed class EngineHost(
         {
             // A real device was in the first list already, before anyone listened.
             _saver.ChangeOptions(SaveHadRealDevices);
+        }
+
+        if (wled is not null && !wled.Entries.SequenceEqual(settings.ReadWledDevices()))
+        {
+            _saver.ChangeOptions(saved => saved.WithWledDevices(wled.Entries));
         }
 
         if (Volatile.Read(ref _autoStartChosen))
@@ -336,6 +343,13 @@ internal sealed class EngineHost(
             handler => otherRgbSoftware?.DismissedChanged -= handler,
             settings => otherRgbSoftware?.Dismissed = settings.ReadDismissedOtherRgbSoftware(),
             settings => settings.WithDismissedOtherRgbSoftware(otherRgbSoftware!.Dismissed)),
+
+        // The WLEDs added on Apparaten, with the name and LED count they last told.
+        Bind(
+            handler => wled?.EntriesChanged += handler,
+            handler => wled?.EntriesChanged -= handler,
+            settings => wled?.Load(settings.ReadWledDevices()),
+            settings => settings.WithWledDevices(wled!.Entries)),
     ];
 
     // The fact that a real device was in the list, so it still counts after a restart.

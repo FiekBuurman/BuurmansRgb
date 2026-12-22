@@ -225,7 +225,8 @@ beweging, staat verderop bij [Toegankelijkheid](#toegankelijkheid).
     en "Tijd voor Aan om", en zijn de dagen knoppen met de hele naam ("maandag") die zeggen of ze
     ingedrukt zijn. Alles is met Tab te bereiken. Een melding wordt voorgelezen als hij komt.
 - **Apparaten in huis:** elk apparaat als kaart, de echte onder "Echte apparaten
-  (OpenRGB)" en de gesimuleerde onder "Gesimuleerde apparaten", twee of drie naast elkaar. Op de
+  (OpenRGB)", je WLED's onder "WLED" (zie "WLED" hieronder) en de gesimuleerde onder
+  "Gesimuleerde apparaten", twee of drie naast elkaar. Op de
   kaart: een bolletje in de kleur van zijn felste LED, de naam, het type met de kleur en de
   helderheid ("LED-strip · Warm wit · 100%") of "uit", zo nodig de plek (bijv. "Adres 0x52", zie "Welk apparaat is wat?") en
   "⚠ Volgt de kleur misschien niet", en een schakelaar in de kleur van het apparaat. Bij een
@@ -260,7 +261,8 @@ beweging, staat verderop bij [Toegankelijkheid](#toegankelijkheid).
 - **Hoe komt een apparaat erbij?** naast de kop "Apparaten in huis" gaat naar Instellingen, waar
   bij OpenRGB de uitleg staat. Een apparaat toevoegen doe je niet in BuurmansRgb maar in
   OpenRGB: ziet OpenRGB een nieuw apparaat, dan komt het er vanzelf bij, en Verversen laat het
-  opnieuw zoeken. Dat zegt ook de tooltip van de link, met erbij dat je op Instellingen ook de
+  opnieuw zoeken. Alleen een WLED zet je er in BuurmansRgb zelf bij (zie "WLED" hieronder).
+  Dat zegt ook de tooltip van de link, met erbij dat je op Instellingen ook de
   gesimuleerde apparaten aan of uit zet. Het is de enige link naar Instellingen op
   deze pagina; de regel over de gesimuleerde apparaten heeft geen eigen link meer.
 - **Verversen** (naast "Hoe komt een apparaat erbij?") laat OpenRGB opnieuw naar apparaten zoeken. Gebruik
@@ -286,6 +288,67 @@ beweging, staat verderop bij [Toegankelijkheid](#toegankelijkheid).
   ligt dat aan OpenRGB en die software, niet aan BuurmansRgb (zie "Een apparaat verdwijnt
   terwijl fabrikantsoftware draait" in [installatie.md](installatie.md)). De knop is met Tab te
   bereiken en een schermlezer leest de melding voor.
+
+#### WLED
+
+Een [WLED](https://kno.wled.ge/) is een ledstrip met een eigen wifi-chip (een ESP32 of ESP8266
+met de firmware WLED), bijvoorbeeld achter je monitor. Hij hangt niet aan OpenRGB, dus je zet
+hem er in BuurmansRgb zelf bij.
+
+- **WLED toevoegen** (naast "Hoe komt een apparaat erbij?") opent een klein venster. Typ het
+  IP-adres van de WLED (`192.168.1.50`) of zijn naam (`wled-bureau.local`) en kies **Toevoegen**.
+  Eerst staat er "Even kijken of daar een WLED zit…"; dan zegt het venster wat het vond
+  ("WLED-Bureau, 120 LED's – erbij gezet.") of waarom het niet lukte: het is geen adres, op dat
+  adres antwoordt niets, of er antwoordt iets dat geen WLED is. Alleen een WLED die antwoordt,
+  komt erbij. Het venster blijft open, zodat je meteen een tweede kunt toevoegen; sluit het met
+  Sluiten, het kruisje of Esc. De WLED staat dan op Apparaten onder "WLED", met de naam en het
+  aantal LED's die je in WLED zelf instelde, en doet mee met alles: kleur, helderheid, effecten,
+  scènes, Hele huis, Alles uit, pauzeren en knipperen. Twee WLED's krijgen elk hun eigen kleur.
+- **Een vast adres.** Geef de WLED in je router een vast IP-adres (DHCP-reservering), of gebruik
+  zijn `.local`-naam: dan blijft hij te vinden. BuurmansRgb herkent een WLED aan zijn MAC-adres.
+  Voeg je hem een tweede keer toe, bijvoorbeeld met zijn naam in plaats van zijn IP-adres, dan
+  blijft het één WLED ("WLED-Bureau stond er al."), met zijn kleuren en scènes; BuurmansRgb
+  bereikt hem dan via het laatste adres dat je typte. Krijgt hij een ander IP-adres terwijl je
+  het oude gebruikte, voeg hem dan opnieuw toe met het nieuwe: ook dan blijven zijn kleuren.
+- **Wat er over het netwerk gaat.** BuurmansRgb vraagt de WLED via HTTP om `/json/info` (naam,
+  MAC-adres, aantal LED's, poort): bij het starten, bij toevoegen, na slaapstand en
+  daarna elke 2 minuten, of elke 30 seconden zolang hij niet antwoordt. De kleuren gaan via
+  UDP naar die poort (standaard 21324, protocol DNRGB), alleen naar de WLED's die je zelf
+  toevoegde. Er gaat niets naar internet en BuurmansRgb luistert niet op het netwerk: het leest
+  nooit iets van buiten; Windows geeft het verzenden alleen een tijdelijke poort. Bij een vaste
+  kleur stuurt het de kleur elke seconde opnieuw, een paar honderd bytes; anders valt de WLED na
+  2 seconden terug op zijn eigen effect.
+- **Eén programma per WLED.** Zolang BuurmansRgb kleuren stuurt, volgt de WLED die en niet zijn
+  eigen effect of preset. Laat niet ook een ander programma (Hyperion, LedFx, de sync van een
+  andere WLED) kleuren naar dezelfde WLED sturen: dan springt de strip heen en weer.
+- **Uit, afsluiten en weghalen.** Zet je de WLED uit in BuurmansRgb, of kies je "Alles uit" of
+  pauzeren met uitzetten, dan wordt de strip zwart en blijft hij zwart. Sluit je BuurmansRgb af
+  (of gaat de pc uit), dan stuurt het niets meer en gaat de WLED binnen een paar seconden terug
+  naar zijn eigen effect of preset.
+- **Helderheid.** De helderheid stel je in BuurmansRgb in, zoals bij elk apparaat. BuurmansRgb
+  verandert niets in de WLED zelf, ook zijn eigen helderheid niet. Of die eigen helderheid de
+  kleuren van BuurmansRgb nog dimt, is met een echte WLED nog niet nagekeken (zie de handtest in
+  `ontwikkelaars.md`); lijkt de strip te zwak, zet dan de helderheid in de app van WLED hoger.
+- **Niet bereikbaar.** Antwoordt een WLED niet (stekker eruit, wifi weg), dan staat hij na
+  hooguit zo'n 2 minuten onder "Niet bereikbaar" als grijze kaart met zijn naam, "Niet bereikbaar
+  · <adres>" en alleen Weghalen. Hij telt dan niet mee bij Hele huis ("x van y aan") en staat niet
+  op Kleur. Komt hij terug, dan is hij binnen 30 seconden weer gewoon, met zijn kleur en effect,
+  zonder herstart. Verander je in WLED zelf de naam, het aantal LED's of de poort, of
+  krijgt hij achter zijn `.local`-naam een ander IP-adres, dan ziet BuurmansRgb dat ook na hooguit
+  zo'n 2 minuten. Wil je niet wachten, kies dan Verversen: dat vraagt het meteen aan alle WLED's.
+- **Weghalen** onderaan de kaart van een WLED (ook een grijze) haalt hem uit de lijst en uit
+  `settings.json` (zie `wledDevices` bij "settings.json"). BuurmansRgb stuurt hem dan niets meer,
+  dus hij gaat terug naar zijn eigen effect; met WLED toevoegen zet je hem er weer bij. Er komt
+  geen vraag of je het zeker weet: terugzetten is één keer toevoegen.
+- **WLED en OpenRGB.** Een WLED die antwoordt, verbergt de gesimuleerde apparaten (bij
+  "Automatisch"), net als een echt apparaat van OpenRGB. De statusregel rechtsboven gaat wel
+  alleen over OpenRGB: heb je alleen WLED's, dan blijft daar "Nog geen echte apparaten gevonden"
+  staan, en meldt de app geen verloren verbinding als OpenRGB er niet is.
+- **De gesimuleerde WLED** ("WLED achter monitor", 100 LED's) staat bij de gesimuleerde
+  apparaten, zodat je zonder WLED kunt zien hoe het werkt. Hij heeft geen Weghalen; hij komt en
+  gaat met "Gesimuleerde apparaten tonen" (zie "Instellingen").
+- Draait er nog een engine van vóór WLED (na een update zonder herstart), dan staat WLED
+  toevoegen er niet; na "Herstarten" in het tray-menu wel.
 
 ### Kleur
 
@@ -1556,7 +1619,18 @@ De app volgt `design/DESIGN.md`. Bewust anders, of (nog) niet gebouwd:
   huis" staat de link "Hoe komt een apparaat erbij?" in plaats van "+ Erbij knutselen" (§ 5.1),
   en ernaast de knop **Verversen**, die het ontwerp niet heeft, in dezelfde linkstijl. Hij blijft
   tijdens het zoeken bruikbaar (er staat "Zoeken…") in plaats van grijs te worden,
-  zodat de toetsenbordfocus erop blijft.
+  zodat de toetsenbordfocus erop blijft. Rechts daarvan staat **WLED toevoegen**, ook in de
+  linkstijl. Passen de links niet naast de kop, zoals bij een grote tekstgrootte van Windows, dan
+  gaan ze rechts naar een tweede regel in plaats van de kop af te snijden.
+- **WLED op Apparaten** staat niet in het ontwerp (dat kent alleen OpenRGB): de groep "WLED"
+  staat tussen de echte apparaten van OpenRGB en de gesimuleerde, met dezelfde kaarten. Een
+  WLED die niet antwoordt, is geen apparaat meer en staat los onder de groepen, onder "Niet
+  bereikbaar", als grijze kaart: een gedoofd bolletje, de naam in gedempte tekst, geen
+  schakelaar, alleen Weghalen. **Weghalen** is een link onderaan de kaart, in de linkstijl van
+  de kop. Hij ligt over de kaart heen in plaats van erin, omdat een knop in een knop (de kaart
+  opent het apparaat bij Kleur) geen eigen klik krijgt; de kaart maakt er ruimte voor. Het
+  venster van WLED toevoegen volgt de stijl van de andere kleine vensters van de app: een
+  uitleg, een veld, Toevoegen en Sluiten, met de melding eronder.
 - **Uitleg bij de gesimuleerde apparaten** staat niet in het ontwerp (dat kent geen nep-apparaten):
   de regel onder "Apparaten in huis" is subtekst, zoals de melding van Verversen, zonder eigen
   kaart, zodat hij niet op een apparaat lijkt, en zonder eigen link: "Hoe komt een apparaat
@@ -2010,7 +2084,10 @@ staat, dan schrijft de engine het bestand een seconde later wel weg, in zijn eig
   },
   "zonesAlike": ["simulated-headset", "simulated-mouse"],
   "customColors": ["#FF0000", "#40C0FF"],
-  "dismissedOtherRgbSoftware": ["signalrgb"]
+  "dismissedOtherRgbSoftware": ["signalrgb"],
+  "wledDevices": [
+    { "host": "wled-bureau.local", "id": "wled:a842e3010203", "name": "WLED-Bureau", "ledCount": 120 }
+  ]
 }
 ```
 
@@ -2043,6 +2120,7 @@ staat, dan schrijft de engine het bestand een seconde later wel weg, in zijn eig
 | `activeScene` | De naam van de scène die aan staat; zonder staat er geen aan. De engine houdt dit zelf bij |
 | `customColors` | De eigen kleuren onder "Kleuren" op Kleur, in volgorde; zonder zijn er geen. Een kleur die twee keer staat, telt één keer, en van meer dan 12 tellen de eerste 12 |
 | `dismissedOtherRgbSoftware` | De andere RGB-software waarvoor je **Niet meer melden** koos, op id: `signalrgb`, `icue`, `razer`, `armourycrate`, `mysticlight`, `rgbfusion` (Gigabyte Control Center of RGB Fusion), `ghub` (Logitech G HUB) of `openrgb` (een tweede OpenRGB). Zonder krijg je bij elk programma een melding. Haal een id weg (of de hele regel) en de melding komt weer zodra de engine het programma ziet; dat geldt meteen, de engine leest het bestand opnieuw. Een id die geen tekst is, slaat de engine over |
+| `wledDevices` | De WLED's die je met **WLED toevoegen** erbij zette (zie "WLED" bij "Apparaten"): per WLED het adres zoals je het typte (`host`, een IP-adres of naam, eventueel met `:poort`), en van het laatste contact het id (`wled:` plus het MAC-adres), de naam en het aantal LED's, zodat de grijze kaart "Niet bereikbaar" zijn naam houdt. Naam en LED-aantal werkt de engine bij als ze in WLED veranderen. Weghalen haalt de WLED hier weg. Een WLED zonder `host` slaat de engine over |
 
 - Een apparaat van OpenRGB heet bijvoorbeeld `openrgb-corsair-vengeance-pro-rgb-1a2b3c4d`: de naam
   plus een code uit de locatie en het serienummer, zodat die na een herstart dezelfde blijft.
