@@ -5,13 +5,16 @@ using BuurmansRgb.Core;
 namespace BuurmansRgb.Providers.Wled;
 
 // The WLEDs the user added by address. Each is a device while it answers /json/info, which the
-// provider asks every PollInterval; one that does not answer is only in Statuses. The colors go as
-// DNRGB packets over UDP. WLED drops them after WledPacket.TimeoutSeconds and goes back to its own
-// effect, so the last frame goes again every KeepAliveInterval while the engine runs, black too.
-// After Dispose nothing goes out, so WLED shows its own effect again when the engine stops.
+// provider asks every PollInterval; one that does not answer is only in Statuses and is asked every
+// UnreachablePollInterval, without asking the others more often. The colors go as DNRGB packets
+// over UDP. WLED drops them after WledPacket.TimeoutSeconds and goes back to its own effect, so the
+// last frame goes again every KeepAliveInterval while the engine runs, black too. After Dispose
+// nothing goes out, so WLED shows its own effect again when the engine stops.
 public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
 {
-    public static TimeSpan PollInterval { get; } = TimeSpan.FromSeconds(30);
+    public static TimeSpan PollInterval { get; } = TimeSpan.FromMinutes(2);
+
+    public static TimeSpan UnreachablePollInterval { get; } = TimeSpan.FromSeconds(30);
 
     public static TimeSpan KeepAliveInterval { get; } = TimeSpan.FromSeconds(1);
 
@@ -19,6 +22,10 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
 
     private const string ZoneName = "Strip";
 
+    private static readonly TimeSpan PollSlack = TimeSpan.FromSeconds(1);
+
+    private readonly TimeProvider _timeProvider;
+    private readonly long _createdAt;
     private readonly UdpWledSender _sender = new();
     private readonly WledClient _client;
     private readonly ITimer _pollTimer;
@@ -32,6 +39,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
     private Task _work = Task.CompletedTask;
     private List<WledEntry> _entries = [];
     private Dictionary<string, WledReply> _replies = new(StringComparer.Ordinal);
+    private Dictionary<string, TimeSpan> _nextPolls = new(StringComparer.Ordinal);
     private Dictionary<string, Target> _targets = new(StringComparer.Ordinal);
     private IReadOnlyList<RgbDevice> _devices = [];
     private IReadOnlyList<WledStatus> _statuses = [];
@@ -41,14 +49,18 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
 
     internal WledDeviceProvider(TimeProvider timeProvider, TimeSpan? requestTimeout = null)
     {
+        _timeProvider = timeProvider;
+        _createdAt = timeProvider.GetTimestamp();
         _client = new WledClient(requestTimeout ?? RequestTimeout);
-        _pollTimer = timeProvider.CreateTimer(_ => Enqueue(PollAsync), state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _pollTimer = timeProvider.CreateTimer(_ => Enqueue(PollDueAsync), state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _keepAliveTimer = timeProvider.CreateTimer(_ => KeepAlive(), state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     public static WledDeviceProvider Create() => new(TimeProvider.System);
 
     public string Name => "WLED";
+
+    private TimeSpan Now => _timeProvider.GetElapsedTime(_createdAt);
 
     public event EventHandler? DevicesChanged;
 
@@ -111,7 +123,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
         Raise(changes);
         if (poll)
         {
-            Enqueue(PollAsync);
+            Enqueue(PollAllAsync);
         }
     }
 
@@ -128,7 +140,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
 
         if (start)
         {
-            Enqueue(PollAsync);
+            Enqueue(PollAllAsync);
         }
 
         return Task.FromResult(devices);
@@ -159,7 +171,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
     // Always Rescanned: a WLED that does not answer is in Statuses, not a source that is down.
     public async Task<RescanOutcome> RequestRescanAsync(CancellationToken ct)
     {
-        await Enqueue(PollAsync).WaitAsync(ct).ConfigureAwait(false);
+        await Enqueue(PollAllAsync).WaitAsync(ct).ConfigureAwait(false);
         return RescanOutcome.Rescanned;
     }
 
@@ -186,6 +198,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
             return new WledCheck(WledCheckOutcome.InvalidAddress);
         }
 
+        var askedAt = Now;
         var reply = await _client.AskAsync(host, ct).ConfigureAwait(false);
         if (reply.Info is not { } info || !reply.IsFound)
         {
@@ -214,11 +227,11 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
                 entries[known] = entry;
             }
 
-            _replies[host] = reply;
+            TakeReplyLocked(host, reply, askedAt);
             changes = RebuildLocked(entries);
             if (_started)
             {
-                _pollTimer.Change(PollInterval, Timeout.InfiniteTimeSpan);
+                SchedulePollLocked();
             }
         }
 
@@ -321,9 +334,14 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
         }
     }
 
-    private async Task PollAsync(CancellationToken ct)
+    private Task PollAllAsync(CancellationToken ct) => PollAsync(onlyDue: false, ct);
+
+    private Task PollDueAsync(CancellationToken ct) => PollAsync(onlyDue: true, ct);
+
+    private async Task PollAsync(bool onlyDue, CancellationToken ct)
     {
         string[] hosts;
+        TimeSpan askedAt;
         lock (_gate)
         {
             if (_disposed)
@@ -331,12 +349,17 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
                 return;
             }
 
-            hosts = [.. _entries.Select(entry => entry.Host)];
+            askedAt = Now;
+            hosts = [.. _entries.Select(entry => entry.Host).Where(host => !onlyDue || NextPollLocked(host) <= askedAt + PollSlack)];
+            foreach (var host in hosts)
+            {
+                _nextPolls[host] = askedAt + UnreachablePollInterval;
+            }
         }
 
         try
         {
-            await Task.WhenAll(hosts.Select(host => AskAsync(host, ct))).ConfigureAwait(false);
+            await Task.WhenAll(hosts.Select(host => AskAsync(host, askedAt, ct))).ConfigureAwait(false);
         }
         finally
         {
@@ -344,13 +367,33 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
             {
                 if (!_disposed)
                 {
-                    _pollTimer.Change(_entries.Count > 0 ? PollInterval : Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+                    SchedulePollLocked();
                 }
             }
         }
     }
 
-    private async Task AskAsync(string host, CancellationToken ct)
+    private void SchedulePollLocked()
+    {
+        if (_entries.Count == 0)
+        {
+            _pollTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+            return;
+        }
+
+        var wait = _entries.Min(entry => NextPollLocked(entry.Host)) - Now;
+        _pollTimer.Change(wait > TimeSpan.Zero ? wait : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+    }
+
+    private TimeSpan NextPollLocked(string host) => _nextPolls.GetValueOrDefault(host);
+
+    private void TakeReplyLocked(string host, WledReply reply, TimeSpan askedAt)
+    {
+        _replies[host] = reply;
+        _nextPolls[host] = askedAt + (reply.IsFound ? PollInterval : UnreachablePollInterval);
+    }
+
+    private async Task AskAsync(string host, TimeSpan askedAt, CancellationToken ct)
     {
         var reply = await _client.AskAsync(host, ct).ConfigureAwait(false);
         Changes changes;
@@ -361,7 +404,7 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
                 return;
             }
 
-            _replies[host] = reply;
+            TakeReplyLocked(host, reply, askedAt);
             changes = RebuildLocked();
         }
 
@@ -391,8 +434,8 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
             }
         }
 
-        _replies = entries.Select(entry => entry.Host).Where(_replies.ContainsKey)
-            .ToDictionary(host => host, host => _replies[host], StringComparer.Ordinal);
+        _replies = KeepHosts(_replies, entries);
+        _nextPolls = KeepHosts(_nextPolls, entries);
 
         Dictionary<string, Target> targets = new(StringComparer.Ordinal);
         List<WledStatus> statuses = [];
@@ -436,6 +479,10 @@ public sealed class WledDeviceProvider : IRescannableDeviceProvider, IDisposable
     }
 
     private WledReply? ReplyFor(string host) => _replies.TryGetValue(host, out var reply) && reply.IsFound ? reply : null;
+
+    private static Dictionary<string, T> KeepHosts<T>(Dictionary<string, T> byHost, List<WledEntry> entries) =>
+        entries.Select(entry => entry.Host).Where(byHost.ContainsKey)
+            .ToDictionary(host => host, host => byHost[host], StringComparer.Ordinal);
 
     private static bool SameDevices(IReadOnlyList<RgbDevice> devices, IEnumerable<Target> targets) =>
         devices.Select(device => (device.Id, device.Name, device.LedCount))

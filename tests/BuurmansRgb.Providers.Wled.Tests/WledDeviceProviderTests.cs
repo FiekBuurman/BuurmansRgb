@@ -186,7 +186,7 @@ public sealed class WledDeviceProviderTests : IDisposable
         _provider.DevicesChanged += (_, _) => devicesChanged++;
         _wled.IsReachable = false;
 
-        await PollAsync();
+        await PollAsync(WledDeviceProvider.PollInterval);
 
         Assert.Empty(await _provider.DiscoverAsync(Ct));
         Assert.False(Assert.Single(_provider.Statuses).IsReachable);
@@ -200,7 +200,7 @@ public sealed class WledDeviceProviderTests : IDisposable
         await StartAsync(_wled.Host);
         _wled.IsReachable = true;
 
-        await PollAsync();
+        await PollAsync(WledDeviceProvider.UnreachablePollInterval);
 
         Assert.Single(await _provider.DiscoverAsync(Ct));
         Assert.True(Assert.Single(_provider.Statuses).IsReachable);
@@ -219,7 +219,7 @@ public sealed class WledDeviceProviderTests : IDisposable
         await provider.WhenIdleAsync();
         var reachableWhileHanging = Assert.Single(provider.Statuses).IsReachable;
         _wled.IsHanging = false;
-        _time.Advance(WledDeviceProvider.PollInterval);
+        _time.Advance(WledDeviceProvider.UnreachablePollInterval);
         await provider.WhenIdleAsync();
 
         Assert.False(reachableWhileHanging);
@@ -248,7 +248,7 @@ public sealed class WledDeviceProviderTests : IDisposable
         _wled.LedCount = 60;
         _wled.Name = "WLED-Kast";
 
-        await PollAsync();
+        await PollAsync(WledDeviceProvider.PollInterval);
 
         var device = Assert.Single(await _provider.DiscoverAsync(Ct));
         Assert.Equal(60, device.LedCount);
@@ -263,7 +263,7 @@ public sealed class WledDeviceProviderTests : IDisposable
         await StartAsync(_wled.Host);
         _provider.SetLeds(DeviceId, Enumerable.Repeat(Red, 120).ToArray());
 
-        await PollAsync();
+        await PollAsync(WledDeviceProvider.PollInterval);
 
         Assert.All(_wled.Requests, request => Assert.Equal("GET /json/info", request));
     }
@@ -405,9 +405,9 @@ public sealed class WledDeviceProviderTests : IDisposable
         return await _provider.DiscoverAsync(Ct);
     }
 
-    private async Task PollAsync()
+    private async Task PollAsync(TimeSpan interval)
     {
-        _time.Advance(WledDeviceProvider.PollInterval);
+        _time.Advance(interval);
         await _provider.WhenIdleAsync();
     }
 

@@ -75,7 +75,7 @@ public sealed class EngineHostWledTests : IDisposable
         _wled.ClearPackets();
         _wled.IsReachable = true;
 
-        _time.Advance(WledDeviceProvider.PollInterval);
+        _time.Advance(WledDeviceProvider.UnreachablePollInterval);
 
         await Eventually.TrueAsync(() => _wled.Packets.Any(packet => FirstColor(packet) == Blue));
         _wled.ClearPackets();

@@ -230,8 +230,9 @@ public partial interface IEngineApi
 
     // The WLEDs the user added on Apparaten, in the order they were added, reachable or not: only a
     // reachable one is in GetDevicesAsync, as a device with DeviceInfo.IsWled. The engine asks each
-    // for /json/info every 30 seconds. An engine before WLED answers a call of this or the three
-    // calls below with an error that EngineRpc.IsUnknownToEngine recognizes.
+    // for /json/info every 2 minutes, and one that does not answer every 30 seconds. An engine
+    // before WLED answers a call of this or the three calls below with an error that
+    // EngineRpc.IsUnknownToEngine recognizes.
     Task<IReadOnlyList<WledDeviceInfo>> GetWledDevicesAsync(CancellationToken ct = default);
 
     // Asks the address, an IP address or host name such as wled-bureau.local, for /json/info
