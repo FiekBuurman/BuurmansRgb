@@ -183,6 +183,7 @@ Doel: met gesloten UI en een statische kleur gebruikt de engine vrijwel 0% CPU, 
 | Situatie | CPU | Geheugen (working set) |
 | --- | --- | --- |
 | Engine, statische kleur, UI dicht | ~0% (geen timer actief) | < 50 MB |
+| Engine, statische kleur met WLED's, UI dicht | < 0,2% van één kern (keepalive elke seconde, een vraag per WLED elke 2 min) | < 50 MB |
 | Engine, animatie op 30 fps, UI dicht | < 1% | < 60 MB |
 | UI open met live preview | geen harde eis | < 150 MB |
 
@@ -701,7 +702,7 @@ WLED (zonder Weghalen; hij volgt de schakelaar "Gesimuleerde apparaten tonen"). 
 - [x] Tests met de nep-WLED: pakketopbouw (DNRGB, splitsen, startindex), keepalive en
   bereikbaarheid met een nepklok, zwart bij uit, één WLED bij hetzelfde MAC-adres, 0 allocaties
   per frame in `SetLeds`
-- [ ] Gemeten: CPU en geheugen van de engine met twee nep-WLED's, statisch en Regenboog op
+- [x] Gemeten: CPU en geheugen van de engine met twee nep-WLED's, statisch en Regenboog op
   30 fps, binnen het prestatiebudget
 - [x] `handleiding.md` (WLED toevoegen, een vast IP-adres of de `.local`-naam, wat er over het
   netwerk gaat, één programma per WLED, de helderheid van WLED), `ontwikkelaars.md` (de nep-WLED,
@@ -712,10 +713,12 @@ gebruiker de criteria nog zelf (stappen in `ontwikkelaars.md` onder "WLED"). De 
 helderheid staat nog open; tot dan stuurt de provider geen `bri`. De poll ging eerst elke 30 s naar
 alle WLED's en was de grootste kostenpost bij een vaste kleur; sinds een WLED die antwoordt elke
 2 min een vraag krijgt, kost hij minder. De meting (`ontwikkelaars.md`, "Metingen", drie rondes,
-zonder gesimuleerde apparaten) zit nog niet helemaal binnen het budget: Regenboog met twee WLED's
-0,61–0,71 % van één kern (was 0,68–0,79 %, binnen < 1 %) en het geheugen onder de 43 MB, maar
-statisch 0,15–0,16 % (was 0,21–0,27 %) tegen ~0 %. Zonder WLED's kost de engine statisch
-0,10–0,14 %, dus de WLED's voegen er nog zo'n 0,03–0,05 procentpunt aan toe.
+zonder gesimuleerde apparaten) zit binnen het budget: Regenboog met twee WLED's 0,61–0,71 % van
+één kern (was 0,68–0,79 %), statisch 0,15–0,16 % (was 0,21–0,27 %) en het geheugen onder de 43 MB.
+Zonder WLED's kost de engine statisch 0,10–0,14 %, dus de WLED's voegen er nog zo'n 0,03–0,05
+procentpunt aan toe. Met een WLED lopen er altijd timers, anders dan bij de ~0 % zonder WLED; de
+gebruiker vond 0,15–0,16 % goed genoeg (22-12-2026), en daarom heeft een statische kleur met WLED's
+een eigen regel in het budget.
 
 ### Hoe Hyperion en HyperHDR het scherm opnemen (onderzoek 21-12-2026)
 
