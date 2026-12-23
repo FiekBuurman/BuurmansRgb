@@ -1,16 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
+using BuurmansRgb.Core;
 
 namespace BuurmansRgb.Providers.Wled;
 
 internal sealed record WledInfo(string Name, string Mac, int LedCount, int UdpPort, string? Version)
 {
-    public const string IdPrefix = "wled:";
-
     private const string DefaultName = "WLED";
     private const int MacLength = 12;
 
-    public string DeviceId => IdPrefix + Mac;
+    public string DeviceId => RgbDevice.WledIdPrefix + Mac;
 
     public static bool TryParse(ReadOnlyMemory<byte> json, [NotNullWhen(true)] out WledInfo? info)
     {

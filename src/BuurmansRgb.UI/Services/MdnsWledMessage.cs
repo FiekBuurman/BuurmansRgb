@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Net;
 using System.Text;
+using BuurmansRgb.Core;
 
 namespace BuurmansRgb.UI.Services;
 
@@ -12,7 +13,6 @@ internal static class MdnsWledMessage
 
     private const string ServiceName = "_wled._tcp.local";
     private const string HostSuffix = ".local";
-    private const string IdPrefix = "wled:";
     private const string MacKey = "mac=";
     private const int MacLength = 12;
     private const int MaxLabelLength = 63;
@@ -196,7 +196,7 @@ internal static class MdnsWledMessage
                 .Select(service => new FoundWled(
                     SafeHost(service.Value),
                     IpAddresses.GetValueOrDefault(service.Value),
-                    Macs.TryGetValue(service.Key, out var mac) ? IdPrefix + mac : null))
+                    Macs.TryGetValue(service.Key, out var mac) ? RgbDevice.WledIdPrefix + mac : null))
                 .Where(wled => wled.Host is not null || wled.IpAddress is not null),
         ];
     }
