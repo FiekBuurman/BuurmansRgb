@@ -8,6 +8,7 @@ public sealed class WledAddressTests
     [InlineData("192.168.1.40", "192.168.1.40")]
     [InlineData("  192.168.1.40 ", "192.168.1.40")]
     [InlineData("WLED-Bureau.local", "wled-bureau.local")]
+    [InlineData("wled_bureau.local", "wled_bureau.local")]
     [InlineData("http://wled-bureau.local/", "wled-bureau.local")]
     [InlineData("HTTPS://192.168.1.40/settings", "192.168.1.40")]
     [InlineData("192.168.1.40:80", "192.168.1.40")]

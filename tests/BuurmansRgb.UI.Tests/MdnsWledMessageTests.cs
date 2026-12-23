@@ -125,12 +125,22 @@ public sealed class MdnsWledMessageTests
     [InlineData("wled\n.local")]
     [InlineData("-wled.local")]
     [InlineData("wled-.local")]
+    [InlineData("_wled.local")]
+    [InlineData("wled_.local")]
     [InlineData("local")]
     public void Read_WhenTheHostIsNoPlainLocalName_GivesOnlyTheIpAddress(string host)
     {
         var found = MdnsWledMessage.Read(MdnsPacket.ForWled("WLED", host, Mac, "192.168.1.50"));
 
         Assert.Equal([new FoundWled(null, "192.168.1.50", $"wled:{Mac}")], found);
+    }
+
+    [Fact]
+    public void Read_WhenTheHostHasAnUnderscore_KeepsTheName()
+    {
+        var found = MdnsWledMessage.Read(MdnsPacket.ForWled("WLED", "WLED_Bureau.local", Mac, "192.168.1.50"));
+
+        Assert.Equal([new FoundWled("wled_bureau.local", "192.168.1.50", $"wled:{Mac}")], found);
     }
 
     [Theory]
