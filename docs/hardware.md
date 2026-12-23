@@ -92,7 +92,7 @@ boven, "mogelijk de ATOM S3 Lite met WLED") is er vermoedelijk één van. Buurma
 over het netwerk (DNRGB op UDP-poort 21324), niet via USB of OpenRGB; zie "WLED" in de
 handleiding. Nog in te vullen na de eerste test met de echte WLED's:
 
-| Monitor | Naam in WLED | Adres (IP of host naam) | MAC | LED's | WLED-versie | Opmerkingen |
+| Monitor | Naam in WLED | Adres (IP of hostnaam) | MAC | LED's | WLED-versie | Opmerkingen |
 | --- | --- | --- | --- | --- | --- | --- |
 | Links | … | … | … | … | … | … |
 | Rechts | … | … | … | … | … | … |

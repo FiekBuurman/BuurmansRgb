@@ -975,10 +975,10 @@ Gebouwd op de branch `wled-zoeken` en getest met nagebootste antwoorden op de ei
 echte WLED en niet op een echt netwerk:
 
 - **Naam of IP-adres:** de naam (`<naam>.local`) is de standaard, het IP-adres de andere keuze.
-- **Windows Firewall:** er hoort geen vraag te komen, want de app opent geen vaste poort en Windows
-  laat antwoorden op een eigen multicastvraag standaard 3 seconden door. Dat volgt uit de documentatie
-  van Microsoft en is niet met een echte zoekopdracht gezien; daarom staat in `handleiding.md` ook wat
-  je doet als de vraag toch komt.
+- **Windows Firewall:** dat Windows antwoorden op een eigen multicastvraag standaard 3 seconden
+  doorlaat, staat in de documentatie van Microsoft. Dat er geen vraag in beeld komt, is een
+  verwachting (de app opent geen vaste poort), niet met een echte zoekopdracht gezien. Daarom staat in
+  `handleiding.md` ook wat je doet als de vraag toch komt.
 
 Eén criterium staat nog open: **beide WLED's thuis vinden en met één klik toevoegen** (stap 9 van
 "WLED" in `ontwikkelaars.md`). Dat WLED zich meldt als `_wled._tcp`, is nagekeken in de broncode van

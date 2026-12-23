@@ -309,16 +309,17 @@ hem er in BuurmansRgb zelf bij.
   lijst, elk met een eigen knop **Toevoegen**: één klik per WLED. Wat er al bij staat, laat hij weg,
   ook als je die met zijn andere adres toevoegde. Boven de lijst kies je bij **Bewaren met** wat
   BuurmansRgb onthoudt: de **Naam** (`wled-bureau.local`, de standaard; die blijft kloppen als de
-  router een ander IP-adres uitdeelt) of het **IP-adres**. Antwoordt er niets op de naam, kies dan
-  IP-adres en voeg hem nog eens toe. Wordt een WLED niet gevonden, kijk dan of hij aan staat, of de
+  router een ander IP-adres uitdeelt) of het **IP-adres**. Zegt het venster "Op die naam antwoordt
+  niets.", dan vindt Windows hem waarschijnlijk niet op zijn naam: kies IP-adres en klik in de lijst nog
+  eens op Toevoegen. Wordt een WLED niet gevonden, kijk dan of hij aan staat, of de
   pc op hetzelfde netwerk zit (niet op een gastnetwerk of via een VPN) en of in WLED bij de
   wifi-instellingen een mDNS-adres is ingevuld. Het adres typen kan altijd. Sluit je het venster,
   dan stopt het zoeken.
-- **Windows Firewall.** Bij Zoeken hoort Windows niets te vragen: de app stuurt zelf een vraag, en
-  Windows laat de antwoorden daarop standaard 3 seconden door. Vraagt Windows, of een ander
-  beveiligingsprogramma, toch of BuurmansRgb op het netwerk mag? Sta het dan alleen toe voor
-  privénetwerken. Weigeren mag ook: dan vindt Zoeken misschien niets, maar het adres typen en de
-  kleuren blijven werken.
+- **Windows Firewall.** Windows laat antwoorden op een zoekvraag standaard 3 seconden door. We
+  verwachten daarom dat Windows bij Zoeken niets vraagt, maar dat is nog niet op een echt netwerk
+  gezien. Vraagt Windows, of een ander beveiligingsprogramma, toch of BuurmansRgb op het netwerk mag?
+  Sta het dan alleen toe voor privénetwerken. Staat je thuisnetwerk in Windows op Openbaar, zet het
+  dan eerst op Privé. Weiger je het, dan vindt Zoeken misschien niets; je kunt dan het adres typen.
 - **Een vast adres.** Geef de WLED in je router een vast IP-adres (DHCP-reservering), of gebruik
   zijn `.local`-naam: dan blijft hij te vinden. BuurmansRgb herkent een WLED aan zijn MAC-adres.
   Voeg je hem een tweede keer toe, bijvoorbeeld met zijn naam in plaats van zijn IP-adres, dan
@@ -614,8 +615,9 @@ Onder de tegels staat van het gekozen effect een korte zin; hier staat precies w
     gaan, met een melding.
   - **Monitor weg:** ziet Windows de gekozen monitor niet meer (losgekoppeld, en bij sommige
     monitoren ook uitgezet), dan staat er "Monitor 'DELL U2723QE' niet gevonden. De strip blijft
-    zwart tot de monitor terug is." Je keuze blijft staan en het gaat vanzelf weer verder. Na een UAC-vraag, een andere resolutie of een spel op
-    volledig scherm hoort het ook vanzelf verder te gaan.
+    zwart tot de monitor terug is." Je keuze blijft staan en het gaat vanzelf weer verder. Na een
+    UAC-vraag, een andere resolutie of een spel op volledig scherm hoort het ook vanzelf verder te
+    gaan.
   - **Wat niet werkt:** beschermde video (Netflix en andere streamingdiensten) ziet BuurmansRgb
     vaak als zwart, dus dan gaat de strip uit. Bij een monitor in HDR-stand kunnen de kleuren flets
     of te fel zijn. Zwarte balken om een film tellen mee als zwart. Dupliceer je je schermen
