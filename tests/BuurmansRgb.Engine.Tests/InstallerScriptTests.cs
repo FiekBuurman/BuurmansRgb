@@ -1,4 +1,5 @@
 using BuurmansRgb.Engine.AutoStart;
+using BuurmansRgb.Engine.ScreenCapture;
 using BuurmansRgb.Platform;
 
 namespace BuurmansRgb.Engine.Tests;
@@ -39,6 +40,33 @@ public sealed class InstallerScriptTests
         var run = Array.FindIndex(Lines, line => line.Trim().Equals("[Run]", StringComparison.OrdinalIgnoreCase));
         Assert.True(run >= 0, "[Run] not found in the installer script.");
         Assert.Contains(Lines.Skip(run + 1).TakeWhile(line => !line.TrimStart().StartsWith('[')), line => line.Contains("Parameters: \"{#FirstRunArgument}\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void CaptureExe_IsTheOneOfTheEngine()
+    {
+        Assert.Contains($"#define CaptureExe \"{CaptureProcessStarter.ExecutableName}\"", Lines);
+    }
+
+    [Fact]
+    public void Update_KillsTheCaptureProcess()
+    {
+        Assert.Contains(FunctionCode("function PrepareToInstall"), KillsTheCaptureProcess);
+    }
+
+    [Fact]
+    public void Uninstall_KillsTheCaptureProcess()
+    {
+        Assert.Contains(UninstallCode(), KillsTheCaptureProcess);
+    }
+
+    [Fact]
+    public void BuildScript_PublishesTheCaptureProcess()
+    {
+        var project = Path.GetFileNameWithoutExtension(CaptureProcessStarter.ExecutableName);
+        var published = File.ReadLines(Path.Combine(RepoFiles.Root, "installer", "build.ps1")).Single(line => line.StartsWith("foreach ($project in ", StringComparison.Ordinal));
+
+        Assert.Contains($"'{project}'", published, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -120,6 +148,9 @@ public sealed class InstallerScriptTests
         Assert.True(start >= 0, "InitializeUninstall not found in the installer script.");
         return Lines[start..].ToList();
     }
+
+    private static bool KillsTheCaptureProcess(string line) =>
+        line.Contains(TaskKill, StringComparison.OrdinalIgnoreCase) && line.Contains("/IM {#CaptureExe}", StringComparison.Ordinal);
 
     private static string ScriptPath() => Path.Combine(RepoFiles.Root, "installer", "BuurmansRgb.iss");
 }
