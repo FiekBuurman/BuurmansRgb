@@ -20,6 +20,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private const string EffectCall = "effect";
     private const string SpeedCall = "speed";
     private const string DirectionCall = "direction";
+    private const string ScreenCall = "screen";
     private const string LoopCall = "loop";
     private const string EffectColorsCall = "effect-colors";
     private const string ColorCall = "color";
@@ -83,8 +84,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // the app has one of its own (AppClipboard), so a test never touches that of the user.
     // fileDialogs and confirmDialogs are the dialogs of the window (WindowDialogs in App); without
     // them (NoDialogs) no file is chosen and a scene or own effect goes without a question, so a
-    // test never opens a dialog.
-    public MainViewModel(IEngineConnector connector, TimeProvider? time = null, Func<Task<IReadOnlyList<RunningProgram>>>? findPrograms = null, AppInfoViewModel? appInfo = null, IAnimationEffects? animationEffects = null, IProcessMeter? processMeter = null, IClipboard? clipboard = null, IFileDialogs? fileDialogs = null, IConfirmDialogs? confirmDialogs = null)
+    // test never opens a dialog. wledDialogs opens the window of "WLED toevoegen" in the same way.
+    public MainViewModel(IEngineConnector connector, TimeProvider? time = null, Func<Task<IReadOnlyList<RunningProgram>>>? findPrograms = null, AppInfoViewModel? appInfo = null, IAnimationEffects? animationEffects = null, IProcessMeter? processMeter = null, IClipboard? clipboard = null, IFileDialogs? fileDialogs = null, IConfirmDialogs? confirmDialogs = null, IWledDialogs? wledDialogs = null)
     {
         _connector = connector;
         _ui = new UiThread();
@@ -114,6 +115,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Sharing.Message += (_, message) => StatusMessage = message;
         EngineUsage = new EngineUsageViewModel(processMeter ?? NoProcessMeter.Instance, time);
         Profiles = new ProfilesViewModel(findPrograms, fileDialogs, confirmDialogs);
+        Wled = new WledDevicesViewModel(_session, wledDialogs);
+        Screen = new ScreenViewModel(_session);
+        Screen.LayoutChanged += (_, layout) => SendScreenLayout(layout);
         _time = time ?? TimeProvider.System;
         // The coordinator asks for the preview, the stills and the LED edit only when the user acts,
         // so after they are made here.
@@ -296,6 +300,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         : IsColorLoop ? ColorCardContent.ColorLoop
         : HasEffectColors ? ColorCardContent.EffectColors
         : SelectedEffect?.Id == EffectIds.PerLed ? ColorCardContent.PerLed
+        : SelectedEffect?.Id == EffectIds.Screen && ShowsScreenEffect ? ColorCardContent.Screen
         : IsDeviceColorUnused ? ColorCardContent.NoColor
         : ColorCardContent.Color;
 
@@ -306,6 +311,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ColorCardContent.EffectColors => Strings.EffectColorsHeader,
         ColorCardContent.CustomEffect => Strings.CustomEffectCardHeader,
         ColorCardContent.PerLed or ColorCardContent.Leds => Strings.LedColorHeader,
+        ColorCardContent.Screen => Strings.ScreenHeader,
         ColorCardContent.NoColor => Strings.NoColorHeader,
         _ => Strings.ColorHeader,
     };
@@ -314,7 +320,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // Regenboog, and with "Jouw effect" without a chosen own effect.
     public bool ShowsMixer => ColorCard switch
     {
-        ColorCardContent.NoColor => false,
+        ColorCardContent.NoColor or ColorCardContent.Screen => false,
         ColorCardContent.CustomEffect => IsCustomEffect,
         _ => true,
     };
@@ -326,6 +332,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool ShowsCustomEffectCard => ColorCard == ColorCardContent.CustomEffect;
 
     public bool ShowsPerLedHint => ColorCard == ColorCardContent.PerLed;
+
+    public bool ShowsScreenCard => ColorCard == ColorCardContent.Screen;
 
     public bool ShowsNoColor => ColorCard == ColorCardContent.NoColor;
 
@@ -408,6 +416,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // "Verversen" at the heading of Apparaten.
     public DeviceRescanViewModel DeviceRescan { get; }
+
+    // "WLED toevoegen", Weghalen and the WLEDs that do not answer, on Apparaten.
+    public WledDevicesViewModel Wled { get; }
+
+    public ScreenViewModel Screen { get; }
 
     // The one message at the top of Apparaten and Kleur, with the others under "Details".
     public StatusLineViewModel StatusLine { get; }
@@ -525,6 +538,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             connection.Api.ZoneCountChanged += OnZoneCountChanged;
             connection.Api.CustomEffectsChanged += OnCustomEffectsChanged;
             connection.Api.OtherRgbSoftwareChanged += OnOtherRgbSoftwareChanged;
+            connection.Api.WledDevicesChanged += OnWledDevicesChanged;
+            connection.Api.ScreenMonitorsChanged += OnScreenMonitorsChanged;
             _stills.OnConnected();
             await LoadAsync(connection.Api);
             await ShowEngineProcessAsync(connection);
@@ -551,6 +566,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // Also for a selection while showing engine state; not for the moment of "nothing".
         if (newValue is not null)
         {
+            ShowEffectTiles();
+            ShowColorCard();
             _stills.SendFrameDevices();
             _stills.RequestStill();
         }
@@ -736,11 +753,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
         });
 
-        EffectTiles.Show(Effects, SelectedEffect);
+        ShowEffectTiles();
         Lamps.ShowEffectNames();
         ShowCustomEffectEditor();
         NewCustomEffectCommand.NotifyCanExecuteChanged();
     }
+
+    private bool ShowsScreenEffect => SelectedDevice is { IsWled: true };
+
+    private void ShowEffectTiles() =>
+        EffectTiles.Show([.. Effects.Where(effect => effect.Id != EffectIds.Screen || ShowsScreenEffect)], SelectedEffect);
 
     // Card 4 follows the effect, chosen LEDs and "Jouw effect" (ColorCard).
     private void ShowColorCard()
@@ -752,6 +774,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowsEffectColorsList));
         OnPropertyChanged(nameof(ShowsCustomEffectCard));
         OnPropertyChanged(nameof(ShowsPerLedHint));
+        OnPropertyChanged(nameof(ShowsScreenCard));
         OnPropertyChanged(nameof(ShowsNoColor));
     }
 
@@ -827,17 +850,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             OtherRgbSoftware.Show(otherRgbSoftware);
         }
 
+        await Wled.LoadAsync(api);
+        await Screen.LoadAsync(api);
+
         // A count that runs already, such as one another settings app paused, shows here too; a
         // newer state from ZoneCountChanged wins by its sequence.
         Preview.ShowZoneCount(await api.GetZoneCountAsync());
     }
 
     // Keeps the selected device when it is still there, and falls back to "all devices" when not.
-    // The real devices come first and the simulated ones after them, each under their own heading.
+    // The real devices come first, those of OpenRGB before the WLEDs, and the simulated ones after
+    // them, each under their own heading.
     private void ShowDevices(IReadOnlyList<DeviceInfo> engineDevices)
     {
         var selectedId = SelectedDevice?.DeviceId;
-        IReadOnlyList<DeviceInfo> devices = [.. engineDevices.OrderBy(device => device.Source == DeviceSource.Simulated)];
+        IReadOnlyList<DeviceInfo> devices = [.. engineDevices.OrderBy(device => device.Source == DeviceSource.Simulated).ThenBy(device => device.IsWled)];
         _devices = devices;
         var locationLabels = DeviceLocationLabels.For(devices);
         _syncing.Run(() =>
@@ -948,6 +975,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Speed = Math.Round(lighting.Speed * 100.0);
             Direction = lighting.Direction ?? 0;
             HasDirection = lighting.Direction is not null;
+            Screen.Show(lighting.Screen ?? ScreenLayout.Default);
             // Also when the effect stayed the same, as its colors may not have.
             ShowEffectColors(selectFirst: false);
         });
@@ -972,6 +1000,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _sentChanges++;
         _session.Post((setting, deviceId), api => call(api, deviceId));
     }
+
+    private void SendScreenLayout(ScreenLayout layout) =>
+        Send(ScreenCall, (api, deviceId) => deviceId is null ? Task.CompletedTask : api.SetScreenLayoutAsync(deviceId, layout));
 
     // The picker colors, in this order: the selected LEDs, the selected color of the loop or of the
     // list of the effect, the selected step of an own effect, or the device (with "Hele huis" every
@@ -1272,6 +1303,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _session.Read(OtherRgbSoftwareReloadCall, api => api.GetOtherRgbSoftwareAsync(), OtherRgbSoftware.Show);
     });
 
+    private void OnWledDevicesChanged(object? sender, EventArgs e) => _ui.Run(Wled.Reload);
+
+    private void OnScreenMonitorsChanged(object? sender, EventArgs e) => _ui.Run(Screen.Reload);
+
     // "Niet meer melden": the engine keeps it in settings.json, and tells with its new list.
     private void DismissOtherRgbSoftware(string id)
     {
@@ -1343,7 +1378,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         // A flash that went through holds the stills before the image of this call is asked.
         _stills.OnCallSucceeded(key);
-        if (key is not (StillPreviewCoordinator.FramesWantedCall or StillPreviewCoordinator.FrameDevicesCall or FollowLightingCall or SceneCoordinator.ProfilesReloadCall or EngineOptionsCoordinator.OptionsReloadCall or CustomEffectsCoordinator.CustomEffectsReloadCall or OtherRgbSoftwareReloadCall or RestartCall)
+        if (key is not (StillPreviewCoordinator.FramesWantedCall or StillPreviewCoordinator.FrameDevicesCall or FollowLightingCall or SceneCoordinator.ProfilesReloadCall or EngineOptionsCoordinator.OptionsReloadCall or CustomEffectsCoordinator.CustomEffectsReloadCall or OtherRgbSoftwareReloadCall or WledDevicesViewModel.ReloadCall or ScreenViewModel.ReloadCall or RestartCall)
             and not ValueTuple<string, string> { Item1: DismissOtherRgbSoftwareCall })
         {
             _stills.RequestStill();
@@ -1357,6 +1392,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OpenRgbStatus.Clear();
         EffectsPause.Clear();
         OtherRgbSoftware.Clear();
+        Wled.Clear();
+        Screen.Clear();
         WholeHouseTimes.Clear();
         DeviceRescan.Clear();
         Preview.ShowPause(PauseReasons.None);
@@ -1386,6 +1423,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         connection.Api.ZoneCountChanged -= OnZoneCountChanged;
         connection.Api.CustomEffectsChanged -= OnCustomEffectsChanged;
         connection.Api.OtherRgbSoftwareChanged -= OnOtherRgbSoftwareChanged;
+        connection.Api.WledDevicesChanged -= OnWledDevicesChanged;
+        connection.Api.ScreenMonitorsChanged -= OnScreenMonitorsChanged;
         connection.Dispose();
     }
 }

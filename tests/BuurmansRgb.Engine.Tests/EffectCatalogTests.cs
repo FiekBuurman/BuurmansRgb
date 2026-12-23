@@ -12,7 +12,7 @@ public sealed class EffectCatalogTests
     [Fact]
     public void Ids_AreInTheOrderTheSettingsAppLists()
     {
-        Assert.Equal([EffectIds.Static, EffectIds.Breathing, EffectIds.Rainbow, EffectIds.Wave, EffectIds.ColorLoop, EffectIds.Twinkle, EffectIds.Comet, EffectIds.Scanner, EffectIds.Fire, EffectIds.PerLed], EffectCatalog.Ids);
+        Assert.Equal([EffectIds.Static, EffectIds.Breathing, EffectIds.Rainbow, EffectIds.Wave, EffectIds.ColorLoop, EffectIds.Twinkle, EffectIds.Comet, EffectIds.Scanner, EffectIds.Fire, EffectIds.PerLed, EffectIds.Screen], EffectCatalog.Ids);
     }
 
     // What the settings app and the engine know of an effect (EffectTraits) has a row for every

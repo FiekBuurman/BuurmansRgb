@@ -12,6 +12,7 @@
 #define AppName "BuurmansRgb"
 #define EngineExe "BuurmansRgb.Engine.exe"
 #define SettingsExe "BuurmansRgb.UI.exe"
+#define CaptureExe "BuurmansRgb.Capture.exe"
 #define ExitArgument "--exit"
 #define FirstRunArgument "--first-run"
 #define OpenRgbMsi "OpenRGB_1.1_Windows_64_8e16de2.msi"
@@ -185,6 +186,7 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   // An update replaces the running engine; Restart Manager may miss the tray app.
   RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#EngineExe}');
+  RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#CaptureExe}');
   RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#SettingsExe}');
   Result := '';
 end;
@@ -323,8 +325,8 @@ begin
     Log(Format('The engine exited after --exit (%d ms)', [Waited]));
 end;
 
-// Only the engine and settings app of the user who started the uninstall, never those of
-// another user on this pc (in another session, after switching users). The engine first gets
+// Only the engine, its capture process and the settings app of the user who started the uninstall,
+// never those of another user on this pc (in another session, after switching users). The engine first gets
 // --exit, as "Afsluiten" in the tray menu, so it saves the last change; taskkill afterwards is
 // the safety net. --exit only reaches the engine of the user who runs this uninstaller: the
 // signal has the default DACL of its owner, so a process of another admin cannot open it and
@@ -359,6 +361,7 @@ begin
     Log('Engine {#ExitArgument} skipped: it cannot reach the engine of another user');
 
   RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/F /FI "USERNAME eq ' + UserName + '" /IM {#EngineExe}');
+  RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/F /FI "USERNAME eq ' + UserName + '" /IM {#CaptureExe}');
   RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/F /FI "USERNAME eq ' + UserName + '" /IM {#SettingsExe}');
 end;
 

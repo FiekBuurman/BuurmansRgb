@@ -78,6 +78,12 @@ public sealed partial class FakeEngineApi
     public Task SetDirectionAsync(string? deviceId, int? degrees, CancellationToken ct = default) =>
         Record($"direction {deviceId ?? "all"} {(degrees is { } value ? value.ToString(CultureInfo.InvariantCulture) : "leds")}");
 
+    public Task SetScreenLayoutAsync(string deviceId, ScreenLayout layout, CancellationToken ct = default)
+    {
+        ScreenLayouts[deviceId] = layout;
+        return Record($"screen {deviceId}");
+    }
+
     public Task SetColorLoopAsync(string? deviceId, IReadOnlyList<RgbColor> colors, bool spread, CancellationToken ct = default) =>
         Record($"loop {deviceId ?? "all"} {string.Join(",", colors.Select(color => color.ToHex()))} {(spread ? "spread" : "together")}");
 

@@ -243,20 +243,13 @@ uitbreidingen in `docs/bouwplan.md`.
   geluid komt zonder stuurprogramma via WASAPI loopback (`AudioClient` op het standaardapparaat),
   met een kleine FFT per frame; de opname loopt alleen zolang het effect op een apparaat staat,
   zodat de engine zonder het effect niet zwaarder wordt (testpanel 1-11-2026, Jayden en Noor)
-- Schermsync: de apparaten de kleuren van het scherm laten volgen, zoals Ambilight (de strip
-  achter de monitor de rand van het beeld, de kast de gemiddelde kleur). Het scherm samplen met
-  Desktop Duplication (`IDXGIOutputDuplication`), een paar keer per seconde en sterk verkleind, en
-  per apparaat kiezen welke rand of welk deel het volgt; ook hier alleen samplen zolang het effect
-  op een apparaat staat. Beschermde video (DRM) geeft een zwart beeld (testpanel 1-11-2026, Noor).
-  Voor WLED-strips achter de monitoren is dit uitgewerkt in "Plan: WLED en schermsync" in
-  `docs/bouwplan.md`; wat daar buiten valt, staat hieronder
 - Na schermsync voor WLED (zie het plan in `docs/bouwplan.md`):
   - Zwarte balken herkennen (film in 21:9 op een 16:9-scherm) en de rand van het beeld nemen in
     plaats van de balk
   - HDR: een monitor in HDR-stand opnemen in FP16 (`DuplicateOutput1`) met tonemapping naar
     gewone kleuren
   - Andere apparaten (kast, toetsenbord, moederbord) de gemiddelde kleur van een monitor laten
-    volgen, met dezelfde opname
+    volgen, met dezelfde opname (testpanel 1-11-2026, Noor)
   - WLED via USB (Adalight over de seriële poort), voor een WLED zonder netwerk
   - WLED-segmenten als aparte zones, zodat één WLED twee strips kan zijn
   - Kleurcorrectie per WLED (witbalans, gamma, verzadiging), omdat strips verschillend wit zijn
@@ -267,6 +260,21 @@ uitbreidingen in `docs/bouwplan.md`.
   - Herkennen dat een ander programma (Hyperion, SignalRGB, Home Assistant) dezelfde WLED
     aanstuurt en dat melden in de statusregel, bijv. via `lip` in `/json/info` (het IP-adres van
     de laatste afzender van realtime-data); nu zegt alleen de handleiding "één programma per WLED"
+  - Een melding in de app als Windows de opname van een monitor blijft weigeren; nu staat dat alleen
+    in `engine.log` en houdt de strip zijn laatste kleur
+  - Een opnameproces dat leeft maar vastzit in het stuurprogramma van de videokaart: voor de engine
+    lijkt dat op een stil scherm, dus de strip houdt zijn laatste kleur tot Scherm uit en aan gaat.
+    Komt het voor, laat het proces dan af en toe een levensteken sturen
+  - Gespiegelde monitoren (Win+P, Dupliceren) hebben twee apparaatpaden maar één uitvoer, en
+    Windows staat per proces één opname per uitvoer toe: volgen twee WLED's elk een van beide,
+    dan blijft er waarschijnlijk één opname falen met `E_INVALIDARG`, zonder melding in de app
+    (niet met spiegelen zelf getest). Eén opname per uitvoer delen
+  - Kan het opnameproces de monitoren niet uitlezen (mogelijk bij een UAC-vraag), dan staat er
+    "FindMonitor failed with DXGI_ERROR_NOT_FOUND" in `engine.log`. Geef dan een eigen fout
+    (`E_ACCESSDENIED`, met de wachttijd van 2 s) in plaats van "monitor niet gevonden"
+- Na de WLED-koppeling (deel 1, `wled-koppeling`):
+  - De statusregel rechtsboven op Apparaten zegt "Nog geen echte apparaten gevonden" over
+    OpenRGB, ook als er WLED's zijn; een tekst die WLED's meetelt of alleen over OpenRGB gaat
 - Toetsen die oplichten bij indrukken (en weer uitdoven, of een kring die van de toets af loopt):
   de engine hoort de toets via Raw Input (`WM_INPUT` op het verborgen venster), liever dan via een
   `WH_KEYBOARD_LL`-hook (die laat elke toetsaanslag door de engine lopen en kan door anti-cheat als

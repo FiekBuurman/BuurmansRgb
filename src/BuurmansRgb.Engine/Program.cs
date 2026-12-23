@@ -8,12 +8,14 @@ using BuurmansRgb.Engine.Power;
 using BuurmansRgb.Engine.Profiles;
 using BuurmansRgb.Engine.Programs;
 using BuurmansRgb.Engine.Restart;
+using BuurmansRgb.Engine.ScreenCapture;
 using BuurmansRgb.Engine.Settings;
 using BuurmansRgb.Engine.SettingsApp;
 using BuurmansRgb.Engine.Tray;
 using BuurmansRgb.Platform;
 using BuurmansRgb.Providers.OpenRgb;
 using BuurmansRgb.Providers.Simulated;
+using BuurmansRgb.Providers.Wled;
 
 namespace BuurmansRgb.Engine;
 
@@ -113,7 +115,13 @@ internal static class Program
 
         var simulatedDevices = SwitchableDeviceProvider.For(new SimulatedDeviceProvider());
         using var openRgb = OpenRgbDeviceProvider.ForLocalServer();
-        using var lighting = new LightingController([simulatedDevices, openRgb]);
+        // Disposed after the lighting, and from then on sends nothing, so each WLED goes back to its own program.
+        using var wled = WledDeviceProvider.Create();
+        // Disposed after the lighting, which stops following the monitors first.
+        using var captureStarter = CaptureProcessStarter.NextToEngine();
+        using var monitorEvents = new SystemMonitorEvents();
+        using var screenFrames = new CaptureProcessFrameSource(captureStarter, monitorEvents, ScreenMonitorReader.Read);
+        using var lighting = new LightingController([simulatedDevices, openRgb, wled], screenFrames: screenFrames);
         using var simulatedDevicesSwitch = new SimulatedDevicesSwitch(simulatedDevices, lighting, openRgb);
         using var zoneLengths = new ZoneLengthKeeper(lighting);
 
@@ -175,7 +183,8 @@ internal static class Program
             autoStart: autoStart,
             firstRun: options.FirstRun,
             otherRgbSoftware: otherRgbSoftware,
-            files: SettingsFolder.Default);
+            files: SettingsFolder.Default,
+            wled: wled);
         services = new EngineServices
         {
             Lighting = lighting,
@@ -194,6 +203,8 @@ internal static class Program
             Restart = () => requestRestart?.Invoke(),
             OtherRgbSoftware = otherRgbSoftware,
             SettingsTransfer = host,
+            Wled = wled,
+            ScreenFrames = screenFrames,
         };
 
         using var context = new TrayApplicationContext(

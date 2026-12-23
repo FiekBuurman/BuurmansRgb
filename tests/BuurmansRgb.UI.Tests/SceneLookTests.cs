@@ -33,6 +33,7 @@ public sealed class SceneLookTests
         { EffectIds.Scanner, AllOrange },
         { EffectIds.Fire, WarmFire },
         { EffectIds.PerLed, AllOrange },
+        { EffectIds.Screen, AllOrange },
         { OwnEffect, AllOrange },
         { Unknown, AllOrange },
     };
@@ -62,6 +63,7 @@ public sealed class SceneLookTests
         { EffectIds.Scanner, Orange },
         { EffectIds.Fire, null },
         { EffectIds.PerLed, null },
+        { EffectIds.Screen, null },
         { OwnEffect, null },
         { Unknown, Orange },
     };
@@ -77,6 +79,7 @@ public sealed class SceneLookTests
         { EffectIds.Scanner, Blue },
         { EffectIds.Fire, Blue },
         { EffectIds.PerLed, null },
+        { EffectIds.Screen, null },
         { OwnEffect, null },
         { Unknown, null },
     };

@@ -23,6 +23,7 @@ public sealed class EffectDirectionTests
     [InlineData(EffectIds.Comet, true, false)]
     [InlineData(EffectIds.Scanner, true, false)]
     [InlineData(EffectIds.PerLed, true, false)]
+    [InlineData(EffectIds.Screen, true, false)]
     [InlineData(null, true, false)]
     public void Applies_OnlyToTheEffectsThatRunOverTheLeds(string? effectId, bool spread, bool applies) =>
         Assert.Equal(applies, EffectDirection.Applies(effectId, spread));

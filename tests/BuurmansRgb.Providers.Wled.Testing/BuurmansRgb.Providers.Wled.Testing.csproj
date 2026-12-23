@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A WLED on the loopback for the tests of the provider and of the engine; no tests itself,
+       so the xUnit helpers of tests/Shared stay out (see tests/Directory.Build.props). -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>false</IsTestProject>
+    <IsTestHelperProject>true</IsTestHelperProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuurmansRgb.Providers.Wled\BuurmansRgb.Providers.Wled.csproj" />
+  </ItemGroup>
+
+</Project>

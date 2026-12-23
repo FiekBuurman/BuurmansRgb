@@ -48,6 +48,10 @@
   <data name="HeadsetName" xml:space="preserve">
     <value>Gesimuleerde headset</value>
   </data>
+  <data name="WledName" xml:space="preserve">
+    <value>WLED achter monitor</value>
+    <comment>Een gesimuleerde WLED-strip, zodat de WLED-functies zonder WLED te zien zijn.</comment>
+  </data>
   <data name="ZoneStrip" xml:space="preserve">
     <value>Strip</value>
     <comment>De zones van de gesimuleerde apparaten, zoals ze in het voorbeeld en bij Knipperen en Tellen staan. settings.json kent ze bij hun vroegere Engelse naam (de Id van de zone), dus een andere naam hier is veilig.</comment>

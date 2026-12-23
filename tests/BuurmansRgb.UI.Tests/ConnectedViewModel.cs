@@ -12,7 +12,8 @@ internal static class ConnectedViewModel
     // draait" lists programs, or nothing, but never what runs on this pc, and what Instellingen
     // opens (the log, the guide at guideAddress) goes into opened instead of opening on this pc.
     // animationEffects is "Animatie-effecten" of Windows, on without it. dialogs answers the file
-    // dialogs and the questions; without it no file is chosen and nothing is asked (NoDialogs).
+    // dialogs and the questions, and gets the window of "WLED toevoegen"; without it no file is
+    // chosen and nothing is asked (NoDialogs).
     internal static async Task<MainViewModel> CreateAsync(
         Action<FakeEngineApi>? arrange = null,
         FakeEngineConnector? connector = null,
@@ -35,7 +36,8 @@ internal static class ConnectedViewModel
             processMeter: processMeter,
             clipboard: clipboard,
             fileDialogs: dialogs,
-            confirmDialogs: dialogs);
+            confirmDialogs: dialogs,
+            wledDialogs: dialogs);
         await viewModel.ConnectCommand.ExecuteAsync(null);
         Assert.True(viewModel.IsConnected);
         return viewModel;
