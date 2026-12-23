@@ -40,7 +40,7 @@
 
 | Kleur | Per apparaat | Scènes | Scherm |
 | --- | --- | --- | --- |
-| ![Kleur: bovenaan de effecttegels, eronder de kleur mengen](docs/images/kleur.png) | ![De apparaten op Kleur als kaarten die je openklapt, het toetsenbord open met de regenboog schuin over de toetsen en de letters erop](docs/images/voorbeeld.png) | ![Scènes](docs/images/scenes.png) | ![Scherm: een WLED volgt de rand van de gekozen monitor](docs/images/scherm.png) |
+| ![Kleur: bovenaan de effecttegels, eronder de kleur mengen](docs/images/kleur.png) | ![De apparaten op Kleur als kaarten die je openklapt, het toetsenbord open met de regenboog schuin over de toetsen en de letters erop](docs/images/voorbeeld.png) | ![Scènes](docs/images/scenes.png) | ![Scherm: een WLED volgt de rand van de gekozen monitor, met de LED's getekend rond het scherm](docs/images/scherm.png) |
 
 ## Installeren
 

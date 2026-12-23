@@ -930,13 +930,27 @@ toont de LED-kleuren rond de rechthoek, nooit het schermbeeld zelf.
 
 **Acceptatie:**
 
-- [ ] De indeling van beide WLED's is helemaal in de app in te stellen, zonder `settings.json`
-- [ ] Een wijziging is binnen 100 ms op de strip te zien
+- [x] De indeling van beide WLED's is helemaal in de app in te stellen, zonder `settings.json`
+- [x] Een wijziging is binnen 100 ms op de strip te zien
 - [ ] Met LED 1 laten oplichten en Monitoren herkennen kan iemand zonder uitleg de juiste
   beginhoek, richting en monitor kiezen (handtest door de gebruiker)
-- [ ] Met het toetsenbord en een schermlezer te bedienen, zoals de rest van de app
-- [ ] Tests voor het viewmodel van de editor; schermafbeelding in `docs/images/` en
+- [x] Met het toetsenbord en een schermlezer te bedienen, zoals de rest van de app
+- [x] Tests voor het viewmodel van de editor; schermafbeelding in `docs/images/` en
   `handleiding.md` bijgewerkt
+
+Gebouwd op de branch `schermsync-indeling` en getest zonder echte strip:
+
+- **100 ms:** gemeten met de echte engine en een nep-WLED op dezelfde pc, van de aanroep van de app
+  tot het pakket met de nieuwe kleuren: mediaan ongeveer 31 ms, hoogste 47 ms (27 wijzigingen). De
+  wifi en de WLED zelf komen daar thuis nog bij.
+- **Toetsenbord en schermlezer:** nagekeken via Tab, de pijltjes en UI Automation in de tests, niet
+  met Verteller zelf beluisterd.
+
+Eén criterium staat nog open, want het is de handtest (stappen in `ontwikkelaars.md` onder
+"Scherm"): **de juiste hoek, richting en monitor kiezen zonder uitleg.** Getest is dat de eerste LED
+en de lopende LED in de goede volgorde naar een nep-apparaat gaan, en dat elk nummer op de plek van
+zijn eigen monitor staat, met het venster verborgen, op twee monitoren van 100 %. Niet getest: een
+echte strip, en monitoren met een verschillende schaal.
 
 ### Deel 5 – WLED zoeken op het netwerk (`wled-zoeken`)
 

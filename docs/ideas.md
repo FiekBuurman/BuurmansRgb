@@ -260,6 +260,8 @@ uitbreidingen in `docs/bouwplan.md`.
   - Herkennen dat een ander programma (Hyperion, SignalRGB, Home Assistant) dezelfde WLED
     aanstuurt en dat melden in de statusregel, bijv. via `lip` in `/json/info` (het IP-adres van
     de laatste afzender van realtime-data); nu zegt alleen de handleiding "één programma per WLED"
+  - Een wijziging van de indeling die precies valt als de WLED wegvalt, onthouden en sturen zodra hij
+    terug is; nu weigert de engine die, met een melding
   - Een melding in de app als Windows de opname van een monitor blijft weigeren; nu staat dat alleen
     in `engine.log` en houdt de strip zijn laatste kleur
   - Een opnameproces dat leeft maar vastzit in het stuurprogramma van de videokaart: voor de engine

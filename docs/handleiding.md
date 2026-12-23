@@ -527,7 +527,7 @@ Onder de tegels staat van het gekozen effect een korte zin; hier staat precies w
 | Scanner | `scanner` | Een punt dat naar de laatste LED en terug gaat, zoals bij Knight Rider, 0,5 keer heen en terug per seconde, elke keer heen of terug in de volgende kleur van het effect (zonder eigen kleuren: de kleur van het apparaat); de kleur wisselt aan het eind, waar het punt omkeert; het remt af bij de uiteinden en trekt een staart die met zijn vaart meegroeit (tot een kwart van de lengte). Eén LED (een muis) licht op telkens als het punt voorbijkomt |
 | Vuur | `fire` | Vuur dat onrustig flakkert, met vlammen van een paar LED's breed: een rustige laag die twee keer per seconde verandert en een snelle die er overheen flakkert. De hitte loopt van de eerste kleur van het effect (de gloed) via de andere naar de laatste (de felste vlam); zonder eigen kleuren is dat donkerrood, rood, oranje en geel. De kleur van het apparaat doet niet mee (zoals bij Regenboog). Elk apparaat brandt op zijn eigen manier; één LED (een muis) flakkert als een kaars |
 | Per LED | `per-led` | Een eigen kleur per LED (zie "Per-LED-editor") |
-| Scherm | `screen` | Alleen bij een WLED: elke LED krijgt de gemiddelde kleur van het stuk rand van je monitor waar hij achter zit, en vloeit in 150 ms mee met het beeld (zie "Scherm" hieronder) |
+| Scherm | `screen` | Alleen bij een WLED: elke LED krijgt de gemiddelde kleur van het stuk rand van je monitor waar hij achter zit, en vloeit mee met het beeld (zie "Scherm" hieronder) |
 | Een eigen effect, onder zijn eigen naam | `custom:` met een code, bijv. `custom:1a2b3c4d` | Je eigen stappen, elk met één kleur of een patroon over de LED's, die in elkaar overlopen (zie "Eigen effecten") |
 
 - **Snelheid** (10–300 %, standaard 100 %) werkt alleen bij een bewegend effect; bij Statisch,
@@ -556,17 +556,45 @@ Onder de tegels staat van het gekozen effect een korte zin; hier staat precies w
   ook bij een ander effect, en een scène neemt hem mee.
 - **Scherm** laat een WLED achter je monitor de kleuren aan de rand van het beeld overnemen.
 
-  ![De pagina Kleur voor een WLED met de tegel Scherm gekozen, en eronder het blok "Welke monitor" met de keuzelijst](images/scherm.png)
+  ![De pagina Kleur voor een WLED met Scherm: het blok "Welke monitor" met de keuzelijst en Monitoren herkennen, en eronder de monitor met de LED's in hun kleuren eromheen](images/scherm.png)
 
   - **Kiezen:** kies op Kleur de WLED; alleen dan staat de tegel er, dus niet bij "Hele huis" of
     een ander apparaat. Ook de gesimuleerde WLED heeft hem, zodat je het zonder strip kunt zien.
   - **Welke monitor:** in het blok onder de tegels kies je de monitor, op naam. Zonder keuze is
     dat de hoofdmonitor van Windows, ook als je later een andere hoofdmonitor kiest. Twee WLED's
     kunnen elk hun eigen monitor volgen, of samen dezelfde.
-  - **De plek van de LED's:** BuurmansRgb verdeelt de LED's gelijk over de vier zijden, met LED 1
-    linksonder en dan met de klok mee (naar boven, naar rechts, naar beneden en terug), gezien
-    als je voor het scherm zit. Zit je strip anders, dan stel je dat voorlopig in
-    `settings.json` in (zie `screen` bij "settings.json").
+  - **Monitoren herkennen** zet 4 seconden een groot nummer linksonder op elke monitor. Hetzelfde
+    nummer staat voor de naam in de lijst, handig bij twee dezelfde monitoren. De hoofdmonitor is
+    1; de nummers kunnen dus anders zijn dan die in de instellingen van Windows. Monitoren die
+    hetzelfde beeld tonen (Win+P, Dupliceren), krijgen samen "1 | 2".
+  - **De plek van de LED's:** onder de keuze zie je je monitor als rechthoek, met de LED's eromheen
+    in de kleuren die ze nu hebben (het beeld zelf laat de app nooit zien), gezien als je voor het
+    scherm zit. De witte ring staat om LED 1. BuurmansRgb begint met de LED's gelijk over de vier
+    kanten, LED 1 linksonder en dan met de klok mee. Zit je strip anders:
+
+    1. Klik op **LED 1 laten oplichten**: de eerste LED van de strip is 3 seconden wit en de rest
+       donker, en daarna loopt er een witte LED langs de strip (4 tot 12 seconden). Zo zie je waar
+       de strip begint en welke kant hij op gaat. Daarna komen je kleuren vanzelf terug. Tijdens een
+       pauze kan het niet.
+    2. Kies de hoek bij **Waar zit LED 1?** en de richting bij **Welke kant loopt de strip op?**
+    3. Tel de LED's en zet ze met − en + bij **LED's per kant**. Loopt de strip onderaan niet door,
+       bijvoorbeeld bij de voet, zet dan bij **Gat onderaan** hoeveel LED's er in het gat zouden
+       passen.
+
+    ![De knoppen onder de tekening: LED 1 laten oplichten, de hoek, de richting, de LED's per kant, de vloeiing en de diepte](images/scherm-indeling.png)
+
+    Onder de tekening staat of het klopt: "Alle 100 LED's zijn ingedeeld.", "Nog 6 LED's niet
+    ingedeeld." (die blijven donker) of "4 LED's te veel ingedeeld." (een open rondje is een plek
+    waar de strip geen LED meer voor heeft). Krijgt de WLED een ander aantal LED's, dan blijft je
+    indeling staan en zie je hier wat er over is; heb je de LED's per kant nooit gewijzigd, dan
+    verdeelt BuurmansRgb ze opnieuw.
+  - **Vloeiing** zegt hoe snel de kleuren meegaan: **Vlot** (80 ms), **Normaal** (150 ms) of
+    **Rustig** (300 ms). **Diepte** (1–50 %, standaard 10 %) is hoe ver vanaf de rand het beeld
+    meetelt.
+  - **Meteen te zien:** elke wijziging gaat direct naar de strip en wordt vanzelf bewaard, per WLED.
+    Valt de WLED weg terwijl je bezig bent, dan verdwijnt de indeling uit beeld tot hij terug is.
+    Wat je daarvoor instelde, blijft bewaard; alleen een wijziging op het moment zelf kan verloren
+    gaan, met een melding.
   - **Monitor weg:** ziet Windows de gekozen monitor niet meer (losgekoppeld, en bij sommige
     monitoren ook uitgezet), dan staat er "Monitor 'DELL U2723QE' niet gevonden. De strip blijft
     zwart tot de monitor terug is." Je keuze blijft staan en het gaat vanzelf weer verder. Na een UAC-vraag, een andere resolutie of een spel op
@@ -2162,7 +2190,8 @@ staat, dan schrijft de engine het bestand een seconde later wel weg, in zijn eig
 | `dismissedOtherRgbSoftware` | De andere RGB-software waarvoor je **Niet meer melden** koos, op id: `signalrgb`, `icue`, `razer`, `armourycrate`, `mysticlight`, `rgbfusion` (Gigabyte Control Center of RGB Fusion), `ghub` (Logitech G HUB) of `openrgb` (een tweede OpenRGB). Zonder krijg je bij elk programma een melding. Haal een id weg (of de hele regel) en de melding komt weer zodra de engine het programma ziet; dat geldt meteen, de engine leest het bestand opnieuw. Een id die geen tekst is, slaat de engine over |
 | `wledDevices` | De WLED's die je met **WLED toevoegen** erbij zette (zie "WLED" bij "Apparaten"): per WLED het adres zoals je het typte (`host`, een IP-adres of naam, eventueel met `:poort`), en van het laatste contact het id (`wled:` plus het MAC-adres), de naam en het aantal LED's, zodat de grijze kaart "Niet bereikbaar" zijn naam houdt. Naam en LED-aantal werkt de engine bij als ze in WLED veranderen. Weghalen haalt de WLED hier weg. Een WLED zonder `host` slaat de engine over |
 
-De velden van `screen`, allemaal weg te laten:
+De velden van `screen`, allemaal weg te laten. Je stelt ze in de app in (zie "Scherm" bij de
+effecten); met de hand hoeft dus niet:
 
 | Veld | Betekenis |
 | --- | --- |
@@ -2172,7 +2201,7 @@ De velden van `screen`, allemaal weg te laten:
 | `clockwise` | `true` (standaard) als de strip met de klok mee loopt, ook gezien vanaf de voorkant; anders `false` |
 | `bottomGap` | Hoeveel LED's er midden onderaan ontbreken, bijv. voor de voet van de monitor; standaard 0 |
 | `depth` | Hoe breed de rand is die telt, in procenten van het beeld: 1–50, standaard 10 |
-| `smoothing` | Hoe rustig de kleuren meegaan, in milliseconden: 0 (direct) tot 2000, standaard 150 |
+| `smoothing` | Hoe rustig de kleuren meegaan, in milliseconden: 0 (direct) tot 2000, standaard 150. De app kiest 80, 150 of 300; een ander getal blijft staan tot je daar iets kiest |
 
 Een wijziging met de hand geldt meteen, dus je ziet op de strip wat je instelt. Een getal buiten de
 grenzen wordt de dichtstbijzijnde grens, en een onbekende hoek `"bottomleft"`.
