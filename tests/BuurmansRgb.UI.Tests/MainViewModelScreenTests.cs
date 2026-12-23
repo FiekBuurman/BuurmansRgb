@@ -1,6 +1,7 @@
 using BuurmansRgb.Contracts;
 using BuurmansRgb.Core;
 using BuurmansRgb.UI.ViewModels;
+using StreamJsonRpc;
 
 namespace BuurmansRgb.UI.Tests;
 
@@ -89,6 +90,107 @@ public sealed class MainViewModelScreenTests
         viewModel.Screen.SelectedMonitor = viewModel.Screen.Monitors.Single(monitor => monitor.Id == ScreenMonitor.MainId);
 
         Assert.Equal(OnTheRight with { MonitorId = ScreenMonitor.MainId, MonitorName = null }, Api.ScreenLayouts[WledId]);
+    }
+
+    // Holding + or dragging the slider: the call queue sends the newest one, so no change is lost.
+    [Fact]
+    public async Task Editor_WhenChangedFasterThanTheEngineAnswers_SendsTheLastLayout()
+    {
+        using var viewModel = await ConnectAsync(OnTheRight);
+        Choose(viewModel, WledId);
+        var editor = viewModel.Screen.Editor;
+        var top = editor.Top.Count;
+        var gate = new TaskCompletionSource();
+        Api.SetGate = gate.Task;
+
+        for (var step = 0; step < 20; step++)
+        {
+            editor.Top.IncreaseCommand.Execute(null);
+        }
+
+        editor.Depth = 30;
+        gate.SetResult();
+
+        var sent = Api.ScreenLayouts[WledId];
+        Assert.Equal(top + 20, sent.Leds?.Top);
+        Assert.Equal(30, sent.Depth);
+        Assert.Equal("right", sent.MonitorId);
+        Assert.True(Api.Calls.Count(call => call == $"screen {WledId}") <= 2);
+    }
+
+    [Fact]
+    public async Task SelectedMonitor_WhenChosenAfterAnEdit_KeepsTheEdit()
+    {
+        using var viewModel = await ConnectAsync(OnTheRight);
+        Choose(viewModel, WledId);
+        viewModel.Screen.Editor.StartsTopRight = true;
+
+        viewModel.Screen.SelectedMonitor = viewModel.Screen.Monitors.Single(monitor => monitor.Id == "left");
+
+        Assert.Equal(ScreenCorner.TopRight, Api.ScreenLayouts[WledId].StartCorner);
+    }
+
+    [Fact]
+    public async Task Editor_WhenTheWledGetsAnotherNumberOfLeds_KeepsTheLayoutAndSaysWhatIsLeft()
+    {
+        var layout = OnTheRight with { Leds = new(40, 20, 40, 20) };
+        using var viewModel = await ConnectAsync(layout);
+        Choose(viewModel, WledId);
+        Assert.Equal("Alle 120 LED's zijn ingedeeld.", viewModel.Screen.Editor.AssignmentText);
+
+        Api.Devices = [Wled with { LedCount = 126 }, Fan];
+        Api.RaiseDevicesChanged();
+
+        Assert.Equal("Nog 6 LED's niet ingedeeld.", viewModel.Screen.Editor.AssignmentText);
+        Assert.Equal(layout, viewModel.Screen.Editor.Layout);
+        Assert.Empty(Api.ScreenLayouts);
+    }
+
+    [Fact]
+    public async Task Editor_WhenTheWledDropsOut_HidesAndSendsNothingMore()
+    {
+        using var viewModel = await ConnectAsync(OnTheRight);
+        Choose(viewModel, WledId);
+        viewModel.Screen.Editor.Depth = 12;
+
+        Api.Devices = [Fan];
+        Api.RaiseDevicesChanged();
+        viewModel.Screen.Editor.Depth = 13;
+        viewModel.Screen.Editor.ShowFirstLedCommand.Execute(null);
+
+        Assert.False(viewModel.ShowsScreenCard);
+        Assert.Equal(12, Api.ScreenLayouts[WledId].Depth);
+        Assert.DoesNotContain($"first-led {WledId}", Api.Calls);
+    }
+
+    // The WLED is gone in the engine before the app heard so.
+    [Fact]
+    public async Task Editor_WhenTheEngineRejectsAChange_KeepsWorkingForTheNextOne()
+    {
+        using var viewModel = await ConnectAsync(OnTheRight);
+        Choose(viewModel, WledId);
+        Api.FailOnce = ($"screen {WledId}", new RemoteInvocationException("Unknown device", 0, errorData: null));
+
+        viewModel.Screen.Editor.Depth = 12;
+        viewModel.Screen.Editor.Depth = 13;
+
+        Assert.Equal(13, Api.ScreenLayouts[WledId].Depth);
+        Assert.True(viewModel.IsConnected);
+    }
+
+    [Fact]
+    public async Task ShowFirstLed_WhenTheEngineIsPaused_CannotBeUsed()
+    {
+        using var viewModel = await ConnectAsync(OnTheRight);
+        Choose(viewModel, WledId);
+        var command = viewModel.Screen.Editor.ShowFirstLedCommand;
+        Assert.True(command.CanExecute(null));
+
+        Api.RaisePause(PauseReasons.Manual);
+        Assert.False(command.CanExecute(null));
+
+        Api.RaisePause(PauseReasons.None);
+        Assert.True(command.CanExecute(null));
     }
 
     [Fact]
