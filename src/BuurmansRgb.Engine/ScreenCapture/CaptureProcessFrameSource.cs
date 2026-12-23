@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using BuurmansRgb.Core;
 using BuurmansRgb.Screen.Protocol;
 
@@ -21,6 +20,7 @@ internal sealed class CaptureProcessFrameSource : IScreenFrameSource, IDisposabl
     private readonly IMonitorEvents _monitorEvents;
     private readonly Func<IReadOnlyList<ScreenMonitor>?> _readMonitors;
     private readonly TimeProvider _timeProvider;
+    private readonly CaptureProcessLog _log;
     private readonly ITimer _restartTimer;
     private readonly ITimer _monitorTimer;
     private readonly Lock _processLock = new();
@@ -55,6 +55,7 @@ internal sealed class CaptureProcessFrameSource : IScreenFrameSource, IDisposabl
         _monitorEvents = monitorEvents;
         _readMonitors = readMonitors;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _log = new CaptureProcessLog(_timeProvider);
         _restartTimer = _timeProvider.CreateTimer(_ => OnRestartDue(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _monitorTimer = _timeProvider.CreateTimer(_ => ReadMonitorsAgain(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _monitorEvents.Changed += OnMonitorsChanged;
@@ -335,7 +336,22 @@ internal sealed class CaptureProcessFrameSource : IScreenFrameSource, IDisposabl
         catch (IOException exception)
         {
             // The thread that reads the images sees the end as well, and asks for a restart.
-            Trace.TraceWarning($"The capture process could not be told what to capture: {exception.Message}");
+            _log.Warning($"The capture process could not be told what to capture: {exception.Message}");
+            return;
+        }
+
+        _log.Information($"The capture process follows {DescribeFollowedMonitors()}.");
+    }
+
+    private string DescribeFollowedMonitors()
+    {
+        lock (_lock)
+        {
+            var monitors = _slots
+                .Select((slot, number) => (slot, number))
+                .Where(entry => entry.slot.IsFollowed)
+                .Select(entry => $"monitor {entry.number} ({FindMonitorLocked(entry.slot.MonitorId)?.Name})");
+            return $"{string.Join(", ", monitors)} at {_framesPerSecond} images per second";
         }
     }
 
@@ -364,7 +380,7 @@ internal sealed class CaptureProcessFrameSource : IScreenFrameSource, IDisposabl
         }
 
         _restartTimer.Change(_restartDelay, Timeout.InfiniteTimeSpan);
-        Trace.TraceWarning($"The capture process is not running; it starts again in {_restartDelay.TotalSeconds:0} s.");
+        _log.Warning($"The capture process is not running; it starts again in {_restartDelay.TotalSeconds:0} s.");
     }
 
     private bool HasProcessEnded()
@@ -441,7 +457,7 @@ internal sealed class CaptureProcessFrameSource : IScreenFrameSource, IDisposabl
             _hasProcessEnded = true;
         }
 
-        Trace.TraceWarning($"The capture process ended: {exception.Message}");
+        _log.Warning($"The capture process ended: {exception.Message}");
         QueueUpdate();
     }
 
