@@ -909,9 +909,10 @@ Drie criteria staan nog open, omdat ze de echte opstelling thuis vragen (stappen
 - **Rood en blauw venster op twee WLED's:** getest met nep-WLED's en in `ScreenMapperTests`, niet
   met een echte strip.
 - **Geheugen en CPU:** gehaald op de ontwikkel-pc, nog niet gemeten op de pc met de twee
-  monitoren.
-- **Resolutie, game, monitor uit en aan:** het herstel is alleen getest met een nepopname, niet met
-  een echte onderbreking.
+  monitoren. Twee strips op één monitor met een verbonden app kwam op 59,8 MB, maar 0,2 MB onder de
+  grens. Meet dat geval apart en vink het criterium alleen daarop af.
+- **Resolutie, game, monitor uit en aan:** het herstel is alleen getest met een nepopname, ook als
+  de monitoren intussen een ander nummer kregen, niet met een echte onderbreking.
 
 ### Deel 4 – Indeling instellen in de app (`schermsync-indeling`)
 
@@ -968,7 +969,7 @@ keuze.
 | Eigen helderheid van WLED | De strip is dubbel gedimd | Handtest in deel 1; telt hij mee, dan bij verbinden op 100 % (V13, V17) |
 | WLED-instellingen | "Receive UDP realtime" uit of een andere poort | `udpport` uit `/json/info`; een melding als WLED niet in realtime gaat (`live` in `/json/info`) |
 | Iets anders stuurt de WLED ook (Hyperion, SignalRGB, Home Assistant) | Kleuren springen heen en weer | De handleiding zegt: één programma per WLED. Herkennen is een later idee (V20) |
-| Monitornummers van Windows wisselen | Strip volgt het verkeerde scherm | Monitor herkennen aan zijn apparaatpad, niet aan het nummer (deel 2) |
+| Monitornummers van Windows wisselen | Strip volgt het verkeerde scherm | Monitor herkennen aan zijn apparaatpad, niet aan het nummer (deel 2); na elk verlies van de opname opnieuw opzoeken (deel 3) |
 | Meting niet op de ontwikkel-pc | De agent kan de cijfers niet zelf halen | Proefprogramma als zelfstandige exe met meetscript; de gebruiker draait het (V19) |
 
 ### Besluiten (doorgelopen met de gebruiker op 21-12-2026)

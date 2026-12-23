@@ -2400,6 +2400,11 @@ tray-menu of bij Instellingen in de app.
   tegelijk aan, dan staan die erbij ("also paused: locked", "still paused: locked"). De redenen
   heten `tray menu`, `locked`, `asleep`, `screen off` en `screen saver` (zie "Pauzeren").
   Zo zie je achteraf waarom de effecten stilstonden.
+- Volgt een WLED met Scherm zijn monitor niet, zoek dan in `engine.log` op "capture process" en
+  "Monitor". Je ziet daar of het opnemen startte of stopte, welke monitor welk nummer heeft, wanneer
+  het eerste beeld kwam en welke fout Windows gaf, bijv. "Monitor 1: OpenDuplication failed with
+  E_ACCESSDENIED (0x80070005)." Blijft een fout terugkomen, dan stopt het log daar hooguit een uur
+  mee, zodat het niet volloopt. Het beeld zelf en de kleuren staan er nooit in.
 - Verwijderen van BuurmansRgb met "instellingen ook weg" haalt ook de logbestanden weg, alleen
   die van jou: andere gebruikers op de pc houden hun `%AppData%\BuurmansRgb` (zie "Verwijderen"
   in [installatie.md](installatie.md#verwijderen)).

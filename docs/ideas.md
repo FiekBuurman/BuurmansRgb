@@ -260,6 +260,11 @@ uitbreidingen in `docs/bouwplan.md`.
   - Herkennen dat een ander programma (Hyperion, SignalRGB, Home Assistant) dezelfde WLED
     aanstuurt en dat melden in de statusregel, bijv. via `lip` in `/json/info` (het IP-adres van
     de laatste afzender van realtime-data); nu zegt alleen de handleiding "één programma per WLED"
+  - Een melding in de app als Windows de opname van een monitor blijft weigeren; nu staat dat alleen
+    in `engine.log` en houdt de strip zijn laatste kleur
+  - Een opnameproces dat leeft maar vastzit in het stuurprogramma van de videokaart: voor de engine
+    lijkt dat op een stil scherm, dus de strip houdt zijn laatste kleur tot Scherm uit en aan gaat.
+    Komt het voor, laat het proces dan af en toe een levensteken sturen
 - Na de WLED-koppeling (deel 1, `wled-koppeling`):
   - De statusregel rechtsboven op Apparaten zegt "Nog geen echte apparaten gevonden" over
     OpenRGB, ook als er WLED's zijn; een tekst die WLED's meetelt of alleen over OpenRGB gaat

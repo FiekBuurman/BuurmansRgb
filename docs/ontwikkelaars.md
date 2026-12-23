@@ -564,8 +564,17 @@ apparaat in het voorbeeld kijkt. Een paar dingen om te proberen:
     weigert `DuplicateOutput1`.
   - **Herstel:** `RecoveryPolicy` begint na een verloren opname meteen opnieuw en wacht bij herhaling
     100, 200, 400, 800 en dan 1000 ms; zonder toegang (UAC, het vergrendelscherm) 2 s. De teller
-    gaat pas terug naar 0 bij een echt beeld. Een onverwachte fout stopt het proces, en dan geldt de
-    herstart hierboven.
+    gaat pas terug naar 0 bij een echt beeld. Na elk verlies zoekt het proces de monitor opnieuw op
+    aan zijn apparaatpad en maakt het een nieuw Direct3D-apparaat, want het nummer en de videokaart
+    kunnen intussen anders zijn. Een onverwachte fout stopt het proces, en dan geldt de herstart
+    hierboven.
+  - **In `engine.log`:** `CaptureProcessLog` schrijft de start (met proces-id), welke monitoren het
+    proces volgt, de foutcode bij het stoppen en elke herstart. `MonitorLog` in het proces meldt per
+    monitor het eerste beeld, waarom de opname niet lukt of wegvalt (de aanroep met de naam en de
+    waarde van de HRESULT) en wanneer hij terug is, alleen als er iets verandert. Dat gaat via stderr
+    naar de engine. Staat er geen "the first image came in", dan kwam er geen beeld. Grens per uur:
+    20 regels per monitor, 60 van het proces en 60 van de bron; daarna één regel tot wanneer ze
+    wegblijven. Nooit beeld of kleuren.
   - **Een stil scherm** geeft geen nieuwe beelden: het laatste blijft gelden, ook voor een WLED die
     er later bij komt.
   - **Monitoren** herkent de engine aan het apparaatpad van DisplayConfig, niet aan het nummer. Een
@@ -1766,6 +1775,7 @@ Gemeten op de ontwikkel-pc; "één kern" is het percentage van één CPU-kern.
 | Schermopname, los proefprogramma | **Ontwikkel-pc** (i9-10900K, Intel UHD 630, twee monitoren van 1920 × 1080 op 60 Hz, SDR), deel 2 van het plan voor `schermsync`: Desktop Duplication met CsWin32, elk beeld verkleind tot 60 × 33 en teruggelezen, ook als het scherm stilstaat. Het proefprogramma staat buiten de repo (`Ai-work\adhoc\BuurmansRgb\2026-12-23-schermsync-meting\`: `src\` is de code, `meting\` de map om op een andere pc te draaien). Uitkomst: **CsWin32**, en **voorlopig een eigen proces**, want in de engine zou het ongeveer 43 + 41,7 = 85 MB worden (een schatting, niet in de engine gemeten), boven het budget van 60 MB. De meting op de pc met de twee monitoren moet dat nog bevestigen | Twee monitoren: 0,60 % van één kern op 30 fps (andere rondes 0,78 en 1,21 %) en 1,15 % op 60 fps, videokaart 7,9 en 15,8 %. Eén monitor: 0,33 en 0,70 %, videokaart 4,0 en 8,0 % | Eigen proces 67,7 MB working set met twee monitoren, 54,0 MB met één. Direct3D en de opname zelf: +41,7 en +28 MB; na opruimen blijft een proces op ~58 MB staan (ervoor 25 MB) |
 | Engine en opnameproces | **Ontwikkel-pc**, Scherm (`schermsync`), lange meting: engine en `BuurmansRgb.Capture` in Release, gepubliceerd zoals de installer, app dicht, eigen profielmap, twee nep-WLED's (`FakeWled`, 120 LED's) op loopback, elk op Scherm met een eigen echte monitor; 7 minuten op 30 fps en 4 minuten op 60 fps, per minuut gemeten. De schermen stonden meestal stil, dus er kwamen weinig beelden: de CPU van het opnameproces is een ondergrens (elk beeld verwerken: zie de rij hierboven) | Engine 0,64–0,99 % van één kern op 30 fps, 1,19–1,61 % op 60 fps. Opnameproces 0,52–0,82 % en 0,28–0,62 % | Engine 24–39 MB working set, 15–18 MB private, loopt niet op. Opnameproces 66 MB en 37–38 MB private (budget: < 80 MB en < 3 % van één kern) |
 | Engine en opnameproces | **Ontwikkel-pc**, Scherm (`schermsync`), dezelfde opzet, maar met een meetprogramma dat als app verbonden is (dat kost de engine ~10–20 MB extra); twee rondes van 60 s per stand. Zonder Scherm loopt er geen opnameproces | Engine zonder apparaten 0,12 en 0,17 %, twee WLED's op Statisch 0,16 en 0,26 %, Scherm met twee monitoren op 30 fps 0,73 en 1,05 %, op 60 fps 1,04 en 1,14 %, twee strips op één monitor (één opname) 0,92 en 0,96 %. Opnameproces 0,12–0,73 % | Engine 36–37 MB zonder apparaten, 48 MB op Statisch, 51–52 MB met Scherm op 30 fps, 55–56 MB op 60 fps, 58 MB met twee strips op één monitor (hoogste stand 59,8 MB). Opnameproces 66–67 MB, met één monitor 53 MB |
+| Engine en opnameproces | **Ontwikkel-pc**, Scherm (`schermsync`) na review ronde 1 (monitor opnieuw opzoeken na een verlies, regels in `engine.log`): Release-build, app dicht, eigen profielmap, de gesimuleerde WLED van 100 LED's op Scherm met de hoofdmonitor, 30 fps, het scherm meestal stil; één minuut, daarna het opnameproces hard gestopt en na de herstart nog een minuut. Geen vergelijking met de rijen hierboven: één monitor en andere apparaten. Per beeld is er niets bij gekomen | Engine 0,44 en na de herstart 0,16 % van één kern, opnameproces 0,08 en 0,13 % | Engine 30,2 en 32,5 MB working set, 14,1 en 13,8 MB private; opnameproces 52,7 en 52,5 MB, 23,6 en 23,4 MB private |
 | App (testproces, Release) | Losse LED's en letters op de toetsen (`ctrl-klik-selectie`): de engine verandert niet. Gemeten is `OnRender` van het voorbeeld van het gesimuleerde toetsenbord (104 toetsen, 900 px breed, 10 LED's gekozen, elke frame andere kleuren), in een tijdelijke testklasse (daarna weg) in Release, 20.000 beelden opwarmen en 5 × 40.000 beelden, drie keer om en om met de build van `toetsenbord-laag` (plus een eerdere run van vóór) (`artifacts\ctrl-klik-selectie\meting.md` in de werkruimte). Na: met letters op de toetsen. Zonder de 92 `DrawDrawing`-aanroepen (een proef) is het weer 18.352 B en ~13–16 µs: de view zelf maakt per beeld niets aan, de extra bytes zijn de opnames van WPF zelf. Bij 20 beelden per seconde is dat ~0,2 ms CPU en ~270 KB extra per seconde, alleen zolang het toetsenbord open in beeld is | Vóór 13,4–32,6 µs (beste 13,4), na 22,2–33,1 µs (beste 22,2) per beeld; de pc was niet stil, dus de ruis is groot | Vóór 18.352 B, na 31.864 B per beeld (WPF) |
 | App (Release, zichtbaar) | Op Lampen, regenboog | ~5,0 % van één kern (was 10,2 % vóór de begrenzing van het voorbeeld) | 166 MB working set, 83 MB private |
 | App (Release, zichtbaar) | Op Kleur met "Hele huis", regenboog | ~3,2 % van één kern (was 3,8 %) | 179 MB working set, 88 MB private |
@@ -2545,6 +2555,12 @@ monitor. Klopt de plek van de kleuren niet, zet dan eerst de indeling goed in `s
 8. Speel een beschermde video af (bijv. Netflix) en noteer of de strip zwart wordt.
 9. Draai de meting: pak de map `meting` van het proefprogramma uit en start `Start-meting.cmd`
    (uitleg in `LEESMIJ.txt`). De uitkomst bevestigt of verandert de keuze voor een eigen proces.
+10. Meet het geheugen van de engine met beide WLED's op dezelfde monitor, 30 fps en de
+    instellingen-app open: in Taakbeheer, tabblad Details, de kolom "Werkset (geheugen)" van
+    `BuurmansRgb.Engine.exe`. Dat moet onder de 60 MB blijven; op de ontwikkel-pc was het 59,8 MB.
+
+Volgt een strip zijn monitor niet, kijk dan in `engine.log` naar de regels met "capture process" en
+"Monitor": of het proces startte, of er een eerste beeld kwam en welke fout Windows gaf.
 
 ## Mappen en documenten
 
