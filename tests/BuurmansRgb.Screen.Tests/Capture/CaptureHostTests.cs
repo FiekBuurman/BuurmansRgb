@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using BuurmansRgb.Capture;
+using BuurmansRgb.Capture.Recovery;
 using BuurmansRgb.Core;
 using BuurmansRgb.Screen.Protocol;
 using BuurmansRgb.Tests;
@@ -41,6 +42,20 @@ public sealed class CaptureHostTests
         using var host = CreateHost("dance");
 
         Assert.False(host.Run());
+        Assert.Equal(["The capture process got a command it does not know."], _lines);
+    }
+
+    [Fact]
+    public async Task Run_WhenACaptureFails_WritesTheReasonWithTheNumberOfThatMonitor()
+    {
+        using var host = CreateHost(
+            "follow\t30\t4=left",
+            capture => capture.ThenFails(CaptureStep.OpenDuplication, FakeMonitorCapture.AccessDenied));
+
+        host.Run();
+
+        await Eventually.TrueAsync(() => !_lines.IsEmpty);
+        Assert.Equal(["Monitor 4: OpenDuplication failed with E_ACCESSDENIED (0x80070005)."], _lines);
     }
 
     [Fact]
