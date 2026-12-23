@@ -262,6 +262,12 @@ uitbreidingen in `docs/bouwplan.md`.
     de laatste afzender van realtime-data); nu zegt alleen de handleiding "één programma per WLED"
   - Een wijziging van de indeling die precies valt als de WLED wegvalt, onthouden en sturen zodra hij
     terug is; nu weigert de engine die, met een melding
+  - De tekening van de indeling na **LED 1 laten oplichten** meteen weer verversen als animaties in
+    Windows uit staan; de app wacht nu altijd ruim 15 s, ook als de strip (100 LED's: 7 s) eerder
+    klaar is
+  - Bij het wisselen van WLED leest een schermlezer tot zes meldingen voor (vijf aantallen en de
+    regel eronder); alleen die regel voorlezen, en een aantal pas na een eigen klik op − of +.
+    Eerst met Verteller nagaan of het stoort
   - Een melding in de app als Windows de opname van een monitor blijft weigeren; nu staat dat alleen
     in `engine.log` en houdt de strip zijn laatste kleur
   - Een opnameproces dat leeft maar vastzit in het stuurprogramma van de videokaart: voor de engine

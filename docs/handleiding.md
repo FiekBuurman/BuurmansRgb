@@ -569,7 +569,7 @@ Onder de tegels staat van het gekozen effect een korte zin; hier staat precies w
     hetzelfde beeld tonen (Win+P, Dupliceren), krijgen samen "1 | 2".
   - **De plek van de LED's:** onder de keuze zie je je monitor als rechthoek, met de LED's eromheen
     in de kleuren die ze nu hebben (het beeld zelf laat de app nooit zien), gezien als je voor het
-    scherm zit. De witte ring staat om LED 1. BuurmansRgb begint met de LED's gelijk over de vier
+    scherm zit. De ring staat om LED 1. BuurmansRgb begint met de LED's gelijk over de vier
     kanten, LED 1 linksonder en dan met de klok mee. Zit je strip anders:
 
     1. Klik op **LED 1 laten oplichten**: de eerste LED van de strip is 3 seconden wit en de rest
