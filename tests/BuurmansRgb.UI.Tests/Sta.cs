@@ -3,7 +3,8 @@ using System.Windows.Threading;
 
 namespace BuurmansRgb.UI.Tests;
 
-// WPF elements want a single-threaded apartment, which the threads of the test runner are not.
+// WPF elements want a single-threaded apartment, which the threads of the test runner are not. The
+// thread is on the desktop of the tests, see TestDesktop.
 internal static class Sta
 {
     public static void Run(Action action)
@@ -13,6 +14,11 @@ internal static class Sta
         {
             try
             {
+                // In this order: a thread in a single-threaded apartment has a hidden window of COM,
+                // and a thread with a window cannot go to another desktop.
+                TestDesktop.Enter();
+                Thread.CurrentThread.SetApartmentState(ApartmentState.Unknown);
+                Thread.CurrentThread.SetApartmentState(ApartmentState.STA);
                 action();
             }
             catch (Exception exception)
@@ -28,7 +34,6 @@ internal static class Sta
                 Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown();
             }
         });
-        thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();
         failure?.Throw();
