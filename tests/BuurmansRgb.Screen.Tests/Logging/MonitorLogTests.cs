@@ -120,6 +120,20 @@ public sealed class MonitorLogTests
         Assert.Equal("Monitor 1: images come in with DuplicateOutput1, after 1 failed attempts in 1.0 s.", _lines.Last());
     }
 
+    [Fact]
+    public void CaptureNext_WhenTheCaptureIsLostThirtyTimes_WritesEveryLossAndRecovery()
+    {
+        // Arrange
+        const int losses = 30;
+        LoseAccess(losses);
+
+        // Act
+        CaptureRounds(losses * 2);
+
+        // Assert
+        Assert.Equal(losses * 2, _lines.Count);
+    }
+
     private void LoseAccess(int times)
     {
         for (var loss = 0; loss < times; loss++)
