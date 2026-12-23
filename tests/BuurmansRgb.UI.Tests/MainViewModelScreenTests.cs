@@ -10,12 +10,15 @@ namespace BuurmansRgb.UI.Tests;
 public sealed class MainViewModelScreenTests
 {
     private const string WledId = "wled:192.168.1.50";
+    private const string OtherWledId = "wled:192.168.1.51";
 
     private static readonly DeviceInfo Wled = TestDevices.Create(WledId, "WLED-Bureau", DeviceType.LedStrip, 120) with { IsWled = true };
-    private static readonly DeviceInfo Fan = TestDevices.Create("fan", "Fan", DeviceType.Fan, 2);
+    private static readonly DeviceInfo OtherWled = TestDevices.Create(OtherWledId, "WLED-Kast", DeviceType.LedStrip, 60) with { IsWled = true };
+    private static readonly DeviceInfo Fan =TestDevices.Create("fan", "Fan", DeviceType.Fan, 2);
     private static readonly ScreenMonitor Left = new("left", "Dell", IsMain: true);
     private static readonly ScreenMonitor Right = new("right", "LG", IsMain: false);
     private static readonly ScreenLayout OnTheRight = new() { MonitorId = "right", MonitorName = "LG", Depth = 25, Smoothing = 400 };
+    private static readonly ScreenLayout OnTheLeft = new() { MonitorId = "left", MonitorName = "Dell", Leds = new(20, 10, 20, 10) };
 
     private readonly FakeEngineConnector _connector = new();
     private readonly FakeMonitorNumbers _numbers = new();
@@ -207,6 +210,48 @@ public sealed class MainViewModelScreenTests
     }
 
     [Fact]
+    public async Task Editor_WhenChangedBeforeTheNextWledIsShown_SendsNothingAndShowsThatWled()
+    {
+        // Arrange
+        using var viewModel = await ConnectWithTwoWledsAsync();
+        Choose(viewModel, WledId);
+        var slowAnswer = new TaskCompletionSource();
+        Api.LightingGate = slowAnswer.Task;
+        Choose(viewModel, OtherWledId);
+
+        // Act
+        viewModel.Screen.Editor.Top.IncreaseCommand.Execute(null);
+        viewModel.Screen.SelectedMonitor = viewModel.Screen.Monitors.Single(monitor => monitor.Id == ScreenMonitor.MainId);
+        slowAnswer.SetResult();
+
+        // Assert
+        await Eventually.TrueAsync(() => viewModel.Screen.Editor.Layout == OnTheLeft);
+        Assert.Empty(Api.ScreenLayouts);
+        Assert.Equal("1. Dell", viewModel.Screen.SelectedMonitor?.DisplayName);
+    }
+
+    [Fact]
+    public async Task Editor_WhenTheNextWledCouldNotBeRead_SendsNothingAndReadsItAgain()
+    {
+        // Arrange
+        using var viewModel = await ConnectWithTwoWledsAsync();
+        Choose(viewModel, WledId);
+        Api.LightingGate = Task.FromException(new RemoteInvocationException("Busy", 0, errorData: null));
+        Choose(viewModel, OtherWledId);
+        Api.LightingGate = null;
+
+        // Act
+        viewModel.Screen.Editor.Top.IncreaseCommand.Execute(null);
+
+        // Assert
+        await Eventually.TrueAsync(() => viewModel.Screen.Editor.Layout == OnTheLeft);
+        Assert.Empty(Api.ScreenLayouts);
+
+        viewModel.Screen.Editor.Depth = 30;
+        Assert.Equal(OnTheLeft with { Depth = 30 }, Api.ScreenLayouts[OtherWledId]);
+    }
+
+    [Fact]
     public async Task MissingMonitor_WhenTheChosenMonitorIsGone_IsNamedAndStaysChosen()
     {
         using var viewModel = await ConnectAsync(OnTheRight, [Left]);
@@ -294,6 +339,19 @@ public sealed class MainViewModelScreenTests
 
     private static void Choose(MainViewModel viewModel, string? deviceId) =>
         viewModel.SelectedDevice = viewModel.Devices.Single(device => device.DeviceId == deviceId);
+
+    private Task<MainViewModel> ConnectWithTwoWledsAsync() =>
+        ConnectedViewModel.CreateAsync(
+            api =>
+            {
+                api.Devices = [Wled, OtherWled];
+                api.Effects = [EffectIds.Static, EffectIds.Screen];
+                api.ScreenMonitors = [Left, Right];
+                api.Lighting[WledId] = new LightingInfo(Red, 1, EffectIds.Screen, Screen: OnTheRight);
+                api.Lighting[OtherWledId] = new LightingInfo(Red, 1, EffectIds.Screen, Screen: OnTheLeft);
+            },
+            _connector,
+            monitorNumbers: _numbers);
 
     // With a layout the WLED shows Scherm.
     private Task<MainViewModel> ConnectAsync(ScreenLayout? layout = null, IReadOnlyList<ScreenMonitor>? monitors = null) =>
