@@ -68,6 +68,26 @@ public sealed class EngineApiScreenTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task LoadProfileAsync_SceneWithTheScreen_BringsTheEffectAndTheLayoutBack()
+    {
+        // Arrange
+        var layout = new ScreenLayout { MonitorId = "right", MonitorName = "Rechts", Leds = new ScreenLedCounts(30, 17, 26, 17), BottomGap = 4 };
+        await _api.SetScreenLayoutAsync(WledId, layout, Ct);
+        await _api.SetEffectAsync(WledId, EffectIds.Screen, Ct);
+        await _api.SaveProfileAsync("Film", Ct);
+        await _api.SetEffectAsync(WledId, EffectIds.Rainbow, Ct);
+        await _api.SetScreenLayoutAsync(WledId, ScreenLayout.Default, Ct);
+
+        // Act
+        await _api.LoadProfileAsync("Film", Ct);
+
+        // Assert
+        var lighting = await _api.GetLightingAsync(WledId, Ct);
+        Assert.Equal(EffectIds.Screen, lighting.EffectId);
+        Assert.Equal(layout, lighting.Screen);
+    }
+
+    [Fact]
     public async Task ScreenMonitorsChanged_WhenAMonitorGoes_IsRaisedWithTheNewList()
     {
         var changed = 0;
