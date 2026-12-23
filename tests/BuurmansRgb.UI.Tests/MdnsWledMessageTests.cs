@@ -5,7 +5,8 @@ namespace BuurmansRgb.UI.Tests;
 public sealed class MdnsWledMessageTests
 {
     private const string Mac = "a842e3010203";
-    private const string Service = "WLED-Bureau._wled._tcp.local";
+    private const string ServiceType = "_wled._tcp.local";
+    private const string Service = $"WLED-Bureau.{ServiceType}";
     private const string Host = "wled-bureau.local";
 
     [Fact]
@@ -42,6 +43,48 @@ public sealed class MdnsWledMessageTests
         packet.Record(MdnsPacket.Pointer(hostOffset), MdnsPacket.AddressType, [192, 168, 1, 50]);
 
         var found = MdnsWledMessage.Read(packet.ToBytes());
+
+        Assert.Equal([new FoundWled(Host, "192.168.1.50", $"wled:{Mac}")], found);
+    }
+
+    [Fact]
+    public void Read_WhenAnEsp32Answers_FindsTheWled()
+    {
+        var packet = new MdnsPacket().Record(
+            MdnsPacket.Name(ServiceType),
+            MdnsPacket.PointerType,
+            [11, .. "WLED-Bureau"u8, .. MdnsPacket.Pointer(MdnsPacket.FirstRecord)],
+            recordClass: MdnsPacket.InternetClass);
+        var service = MdnsPacket.Pointer(packet.LastDataOffset);
+        var local = MdnsPacket.Pointer(MdnsPacket.FirstRecord + "\u0005_wled\u0004_tcp".Length);
+        packet.Record(service, MdnsPacket.ServiceType, [0, 0, 0, 0, 0, 80, 11, .. "wled-bureau"u8, .. local]);
+        var host = MdnsPacket.Pointer(packet.LastDataOffset + 6);
+        packet
+            .Record(service, MdnsPacket.TextType, [16, .. "mac=a842e3010203"u8])
+            .Additional(host, MdnsPacket.AddressType, [192, 168, 1, 50])
+            .Additional(host, MdnsPacket.Ipv6AddressType, [0xFE, 0x80, 0, 0, 0, 0, 0, 0, 0xAA, 0x42, 0xE3, 0xFF, 0xFE, 1, 2, 3]);
+
+        var found = MdnsWledMessage.Read(packet.ToBytes());
+
+        Assert.Equal([new FoundWled(Host, "192.168.1.50", $"wled:{Mac}")], found);
+    }
+
+    [Fact]
+    public void Read_WhenAnEsp8266RepeatsTheQuestion_FindsTheWled()
+    {
+        const uint timeToLive = 10;
+        const ushort recordClass = MdnsPacket.InternetClass;
+        var service = MdnsPacket.Name(Service);
+        var host = MdnsPacket.Name(Host);
+        var packet = new MdnsPacket()
+            .Question(MdnsPacket.Name(ServiceType), MdnsPacket.PointerType)
+            .Record(MdnsPacket.Name(ServiceType), MdnsPacket.PointerType, service, timeToLive, recordClass)
+            .Additional(service, MdnsPacket.ServiceType, [0, 0, 0, 0, 0, 80, .. host], timeToLive, recordClass)
+            .Additional(service, MdnsPacket.TextType, [16, .. "mac=a842e3010203"u8], timeToLive, recordClass)
+            .Additional(host, MdnsPacket.AddressType, [192, 168, 1, 50], timeToLive, recordClass)
+            .ToBytes();
+
+        var found = MdnsWledMessage.Read(packet);
 
         Assert.Equal([new FoundWled(Host, "192.168.1.50", $"wled:{Mac}")], found);
     }
