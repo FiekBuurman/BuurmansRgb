@@ -1,0 +1,18 @@
+using BuurmansRgb.Capture.Recovery;
+using BuurmansRgb.Core;
+
+namespace BuurmansRgb.Capture;
+
+internal interface IMonitorCapture : IDisposable
+{
+    CaptureFailure LastFailure { get; }
+
+    TimeSpan LastShrinkTime { get; }
+
+    // Opens what is not open yet, so after a failure the next call tries again.
+    CaptureStatus Capture(TimeSpan timeout, ScreenFrame frame);
+
+    void CloseDuplication();
+
+    void Close();
+}
