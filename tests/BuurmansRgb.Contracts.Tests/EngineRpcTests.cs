@@ -12,7 +12,7 @@ public sealed class EngineRpcTests : IDisposable
     // its own source.
     private static readonly IReadOnlyList<DeviceInfo> RpcDevices =
     [
-        new("strip", "LED strip", DeviceType.LedStrip, 30, [new RgbZone("Strip", 30, 1, 60)]) { Source = DeviceSource.Simulated },
+        new("strip", "LED strip", DeviceType.LedStrip, 30, [new RgbZone("Strip", 30, 1, 60)]) { Source = DeviceSource.Simulated, IsWled = true },
         new("board", "Motherboard", DeviceType.Motherboard, 5, [RgbZone.Fixed("Mainboard", 4), new RgbZone("ARGB header", 0, 0, 120), RgbZone.Fixed("RGB header", 1)])
         {
             Source = DeviceSource.Hardware,
@@ -27,11 +27,24 @@ public sealed class EngineRpcTests : IDisposable
         },
     ];
 
+    private static readonly ScreenLayout ScreenLayoutOfAll = new()
+    {
+        MonitorId = "monitor-2",
+        MonitorName = "Rechts",
+        Leds = new ScreenLedCounts(30, 17, 26, 16),
+        StartCorner = ScreenCorner.TopRight,
+        IsClockwise = false,
+        BottomGap = 4,
+        Depth = 15,
+        Smoothing = 300,
+    };
+
     // Lighting with every field set to something other than its default.
     private static readonly LightingInfo FullLighting = new(
         new RgbColor(10, 20, 30), 0.25, EffectIds.Static, 1.5, new ColorLoop([new RgbColor(1, 2, 3), new RgbColor(4, 5, 6)], Spread: false), On: false,
         EffectColors: EffectColors.None.With(EffectIds.Comet, [new RgbColor(7, 8, 9)]).With(EffectIds.Fire, [new RgbColor(1, 1, 1), new RgbColor(9, 9, 9)]),
-        Direction: 135);
+        Direction: 135,
+        Screen: ScreenLayoutOfAll);
 
     private readonly string _pipeName = $"BuurmansRgb.Tests.{Guid.NewGuid():N}";
     private readonly FakeEngineApi _api = new();
@@ -112,6 +125,7 @@ public sealed class EngineRpcTests : IDisposable
         Assert.Null(devices[0].Zones[0].LedNames);
         Assert.Equal([true, false, true], devices.Select(device => device.HasDirectMode));
         Assert.Equal([false, true, false], devices.Select(device => device.ZonesAlike));
+        Assert.Equal([true, false, false], devices.Select(device => device.IsWled));
     }
 
     [Fact]
@@ -443,6 +457,23 @@ public sealed class EngineRpcTests : IDisposable
     }
 
     [Fact]
+    public async Task Screen_CrossesThePipeBothWays()
+    {
+        var client = await ConnectAsync();
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.Api.ScreenMonitorsChanged += (_, _) => changed.TrySetResult();
+        _api.ScreenMonitors = [new ScreenMonitor("monitor-1", "Links", true), new ScreenMonitor("monitor-2", "Rechts", false)];
+
+        await client.Api.SetScreenLayoutAsync("strip", ScreenLayoutOfAll, Ct);
+        var monitors = await client.Api.GetScreenMonitorsAsync(Ct);
+        _api.RaiseScreenMonitorsChanged();
+
+        Assert.Equal(ScreenLayoutOfAll, _api.ScreenLayouts["strip"]);
+        Assert.Equal(_api.ScreenMonitors, monitors);
+        await changed.Task.WaitAsync(TestTimeouts.Long, Ct);
+    }
+
+    [Fact]
     public async Task LedColors_RoundTripThroughThePipe()
     {
         var client = await ConnectAsync();
@@ -508,6 +539,16 @@ public sealed class EngineRpcTests : IDisposable
         await client.Api.FlashZoneAsync("board", 2, Ct);
 
         Assert.Equal(["flash board zone 2"], _api.Calls);
+    }
+
+    [Fact]
+    public async Task ShowFirstLedAsync_SendsTheDevice()
+    {
+        var client = await ConnectAsync();
+
+        await client.Api.ShowFirstLedAsync("strip", Ct);
+
+        Assert.Equal(["first-led strip"], _api.Calls);
     }
 
     // A change with only some values keeps the others null on the way.
@@ -664,6 +705,51 @@ public sealed class EngineRpcTests : IDisposable
         Assert.Equal([new OtherRgbSoftware("signalrgb", "SignalRGB"), new OtherRgbSoftware("openrgb", "OpenRGB")], found);
         Assert.Equal(["dismiss signalrgb"], _api.Calls);
         await changed.Task.WaitAsync(TestTimeouts.Short, Ct);
+    }
+
+    // The WLEDs come over the pipe reachable or not, and an address to try, add or remove goes back
+    // with the answer of the WLED.
+    [Fact]
+    public async Task Wled_CrossesThePipeBothWays()
+    {
+        var client = await ConnectAsync();
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.Api.WledDevicesChanged += (_, _) => changed.TrySetResult();
+        WledDeviceInfo kast = new("192.168.1.41", null, "192.168.1.41", 0, false);
+        _api.WledDevices = [kast];
+        _api.WledProbes["wled-bureau.local"] = new WledProbeResult(WledProbeOutcome.Found, "WLED-Bureau", 120);
+
+        var listed = await client.Api.GetWledDevicesAsync(Ct);
+        var tried = await client.Api.TryWledAsync("wled-bureau.local", Ct);
+        var added = await client.Api.AddWledAsync("wled-bureau.local", Ct);
+        var unreachable = await client.Api.AddWledAsync("192.168.1.99", Ct);
+        await client.Api.RemoveWledAsync("192.168.1.41", Ct);
+
+        Assert.Equal([kast], listed);
+        Assert.Equal(new WledProbeResult(WledProbeOutcome.Found, "WLED-Bureau", 120), tried);
+        Assert.Equal(new WledProbeResult(WledProbeOutcome.Added, "WLED-Bureau", 120), added);
+        Assert.Equal(new WledProbeResult(WledProbeOutcome.Unreachable), unreachable);
+        Assert.Equal(["wled try wled-bureau.local", "wled add wled-bureau.local", "wled add 192.168.1.99", "wled remove 192.168.1.41"], _api.Calls);
+        Assert.Equal([new WledDeviceInfo("wled-bureau.local", "wled:wled-bureau.local", "WLED-Bureau", 120, true)], await client.Api.GetWledDevicesAsync(Ct));
+        await changed.Task.WaitAsync(TestTimeouts.Short, Ct);
+    }
+
+    // An engine from before WLED: the settings app sees that it does not know the WLEDs, not an
+    // error of the engine, and leaves them out.
+    [Fact]
+    public async Task GetWledDevicesAsync_OlderEngine_IsUnknownToEngine()
+    {
+        var pipe = EngineRpc.CreateServerStream(_pipeName);
+        var accepted = pipe.WaitForConnectionAsync(Ct);
+        _client = await EngineConnection.ConnectAsync(_pipeName, TestTimeouts.Short, Ct);
+        await accepted;
+        _server = new JsonRpc(new HeaderDelimitedMessageHandler(pipe, new SystemTextJsonFormatter()));
+        _server.AddLocalRpcTarget(new OlderEngineApi());
+        _server.StartListening();
+
+        var exception = await Assert.ThrowsAnyAsync<Exception>(() => _client.Api.GetWledDevicesAsync(Ct));
+
+        Assert.True(EngineRpc.IsUnknownToEngine(exception), exception.ToString());
     }
 
     [Fact]

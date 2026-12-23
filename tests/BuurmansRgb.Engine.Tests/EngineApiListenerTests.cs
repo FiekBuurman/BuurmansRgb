@@ -6,6 +6,7 @@ using BuurmansRgb.Engine.Profiles;
 using BuurmansRgb.Engine.Programs;
 using BuurmansRgb.Engine.Settings;
 using BuurmansRgb.Providers.Simulated;
+using BuurmansRgb.Providers.Wled.Testing;
 
 namespace BuurmansRgb.Engine.Tests;
 
@@ -28,7 +29,9 @@ public sealed class EngineApiListenerTests
         using var customEffects = new CustomEffectLibrary(new InMemoryCustomEffectStore(), lighting);
         var autoStart = new AutoStartSwitch(new FakeAutoStart());
         using var otherRgbSoftware = new OtherRgbSoftwareCheck(new FakeProcessSnapshot());
-        object[] parts = [lighting, simulatedSwitch, profiles, openRgb, saveEvents, autoPause, timer, hotkeys, customColors, customEffects, autoStart, otherRgbSoftware];
+        using var wled = TestWledProviders.Create(TimeProvider.System);
+        var screens = new FakeScreenFrameSource();
+        object[] parts = [lighting, simulatedSwitch, profiles, openRgb, saveEvents, autoPause, timer, hotkeys, customColors, customEffects, autoStart, otherRgbSoftware, wled, screens];
         var before = EventListeners.CountEach(parts);
         var api = new EngineApi(new EngineServices
         {
@@ -45,6 +48,8 @@ public sealed class EngineApiListenerTests
             CustomEffects = customEffects,
             AutoStart = autoStart,
             OtherRgbSoftware = otherRgbSoftware,
+            Wled = wled,
+            ScreenFrames = screens,
         });
         var listening = EventListeners.CountEach(parts);
 

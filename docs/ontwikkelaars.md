@@ -39,7 +39,7 @@ dotnet run --project src/BuurmansRgb.Engine   # engine met tray-icoon
 dotnet run --project src/BuurmansRgb.UI       # instellingen-app los (of via het tray-menu)
 ```
 
-Zonder OpenRGB staan er twaalf gesimuleerde apparaten klaar, zie "Instellingen" in de
+Zonder OpenRGB staan er dertien gesimuleerde apparaten klaar, zie "Instellingen" in de
 [handleiding](handleiding.md#instellingen).
 
 Dezelfde twee commando's draait GitHub ook: `.github/workflows/build.yml` bouwt en test de
@@ -59,18 +59,23 @@ publiceert niets; dat doet `release.yml` apart (zie "Een release maken").
 
 | Project | Wat erin zit |
 | --- | --- |
-| `BuurmansRgb.Core` | Modellen (`RgbColor`, `RgbDevice`, `RgbZone`, `LedMatrix`), de plekken van de LED's (`LedPlaces`, `WideKeys`), `IDeviceProvider`, `IEffect`, `IDirectedEffect`, `ServerStatus`; geen hardware, UI of IPC |
-| `BuurmansRgb.Effects` | De effecten, tijdgebaseerd, schrijven in een buffer die de engine hergebruikt |
+| `BuurmansRgb.Core` | Modellen (`RgbColor`, `RgbDevice`, `RgbZone`, `LedMatrix`), de plekken van de LED's (`LedPlaces`, `WideKeys`), `IDeviceProvider`, `IEffect`, `IDirectedEffect`, `ServerStatus`, en voor Scherm het kleine schermbeeld en de indeling (`ScreenFrame`, `ScreenLayout`, `ScreenMonitor`) met `IScreenFrameSource`; geen hardware, UI of IPC |
+| `BuurmansRgb.Effects` | De effecten, tijdgebaseerd, schrijven in een buffer die de engine hergebruikt; voor Scherm rekent `ScreenMapper` een beeld om naar een kleur per LED en laat `ScreenSyncEffect` die vloeien |
 | `BuurmansRgb.Contracts` | Het contract tussen engine en app: `IEngineApi`, de DTO's en de opzet van pipe en StreamJsonRpc, en de regels die beide kanten delen (`ProgramNames`, de grenzen en de code van een gedeelde scène: `SharedFiles`, `ShareCode`) |
 | `BuurmansRgb.Platform` | Wat engine en app als Windows-proces delen, los van het contract: één instantie per sessie (`SingleInstance`, met `CommandMailbox` voor de opdrachten van een tweede start), `FileLog`, `DataFolder`, `ProcessImageName` en `ShellLauncher`; kent `Core` en `Contracts` niet |
 | `BuurmansRgb.Providers.Simulated` | De gesimuleerde apparaten |
 | `BuurmansRgb.Providers.OpenRgb` | De koppeling met de SDK-server via OpenRGB.NET |
+| `BuurmansRgb.Providers.Wled` | De WLED's van `wledDevices`: `/json/info` via HTTP (`WledClient`, `WledInfo`, `WledAddress`), de kleuren als DNRGB via UDP (`WledPacket` schrijft een pakket, `WledFrame` houdt het laatste frame als kant-en-klare pakketten voor de keepalive, `UdpWledSender` verstuurt), en `WledDeviceProvider` met keepalive, de vraag per WLED (elke 2 min, elke 30 s zolang hij weg is, en binnen 30 s na slaapstand via `IRestorableDeviceProvider`, bij een handmatige pauze pas nadat die eindigt) en proberen, toevoegen en weghalen (`WledCheck`); kent alleen `Core`, zonder NuGet-pakketten |
+| `BuurmansRgb.Screen` | Wat de engine en het opnameproces delen: de berichten over de pipe (`FollowCommand`, `FrameMessage`), de monitoren van DisplayConfig (`DisplayTargetReader`, ook voor de nummers van de instellingen-app) en het jobobject (`ChildProcessJob`) |
+| `BuurmansRgb.Capture` | Het opnameproces (WinExe zonder venster): Desktop Duplication en Direct3D 11 per gevolgde monitor. De engine start en stopt het; los starten doet niets |
 | `BuurmansRgb.Engine` | Tray, render-loop, IPC-server, opslag, scènes, pauzeren (WinExe met WinForms) |
 | `BuurmansRgb.UI` | De instellingen-app (WPF, CommunityToolkit.Mvvm) |
 
 Pakketversies staan centraal in `Directory.Packages.props`; `nuget.config` gebruikt alleen
 nuget.org. `MessagePack` is vastgepind op een versie zonder bekend lek, omdat StreamJsonRpc
-een oudere meebrengt. UI-teksten staan in `src/BuurmansRgb.UI/Resources/Strings.resx` en
+een oudere meebrengt. `BuurmansRgb.Screen` en `BuurmansRgb.Capture` maken hun Windows-aanroepen met
+CsWin32 (`NativeMethods.txt`); dat pakket is er alleen bij het bouwen en gaat niet mee. UI-teksten
+staan in `src/BuurmansRgb.UI/Resources/Strings.resx` en
 `src/BuurmansRgb.Engine/Resources/Strings.resx`; de namen van de gesimuleerde apparaten en hun zones in
 `src/BuurmansRgb.Providers.Simulated/Resources/Strings.resx`.
 
@@ -97,7 +102,8 @@ een oudere meebrengt. UI-teksten staan in `src/BuurmansRgb.UI/Resources/Strings.
   `Lighting/Devices/` (uitvoer per apparaat, LED-kleuren, de laag, het schakelen van de
   gesimuleerde apparaten); `Settings/Json/` (het model van `settings.json` en `profiles.json`,
   de converters en `JsonSettingsStore`), `Settings/Backup/` (export en import), `Settings/Files/`
-  (de map, de bestandswachter en het herladen); `Interop/` (`ForegroundHook`, `MessageOnlyWindow`,
+  (de map, de bestandswachter en het herladen); `ScreenCapture/` (het opnameproces starten, bewaken
+  en lezen, voor het effect Scherm); `Interop/` (`ForegroundHook`, `MessageOnlyWindow`,
   `MemoryTrimmer`).
 - **UI** (`src/BuurmansRgb.UI`): `ViewModels/Devices/`, `Color/`, `Scenes/`, `Settings/` en
   `Shared/` (`UiText`, `KeyCapText`, `EnumOption`, `ReentrancyGuard`, `UiThread`); de view
@@ -129,6 +135,15 @@ zonder hardware. Per project een testproject in `tests/`. Helpers die elk testpr
 (`FakeOpenRgbConnector`, `InMemoryOpenRgb`) staat in het hulpproject
 `tests/BuurmansRgb.Providers.OpenRgb.Testing`, zonder eigen tests; daarnaast is er een kleine
 SDK-server op een loopback-socket (`OpenRgbTestServer`, in `BuurmansRgb.Providers.OpenRgb.Tests`).
+De nep-WLED staat in het hulpproject `tests/BuurmansRgb.Providers.Wled.Testing`, ook zonder eigen
+tests: `FakeWled.Start(naam, mac, ledCount)` start op 127.0.0.1 een HTTP-server voor
+`/json/info` en `/json/state` en een UDP-ontvanger, met `Host` (adres met poort, zoals je het in
+`wledDevices` zet), `Packets` (de ontvangen pakketten), `Requests`, en `IsReachable` en `IsWled`
+om hem te laten zwijgen of als iets anders te laten antwoorden. `TestWledProviders.Create` maakt
+er een `WledDeviceProvider` bij die echt via UDP stuurt, op de klok van de test.
+Voor het effect Scherm speelt `FakeScreenFrameSource` (`tests/Shared`) de monitoren en hun beeld,
+`FakeCaptureProcessStarter` het opnameproces en `FakeMonitorCapture` de opname zelf. Geen test heeft
+een echt scherm nodig.
 
 Wacht in een test op een signaal, niet op een vaste pauze: `Eventually.TrueAsync` wacht tot iets
 waar is, `Eventually.StableAsync` tot een teller niet meer verandert. Een pauze gevolgd door
@@ -187,6 +202,8 @@ met `RepoFiles` (`Root`, `AppSource`), en de XAML van de app als tekst met `AppX
 | OpenRGB | `OpenRgbDeviceMapperTests`, `OpenRgbDeviceProviderTests`, `OpenRgbNetConnectionTests`, `OpenRgbDeviceProviderStatusTests`, `OpenRgbDeviceProviderServerTests`, `OpenRgbServerWatcherTests`, `OpenRgbPacketsTests` (de kop van een pakket, de naam van de client en pakket 140 om opnieuw te zoeken), `OpenRgbDeviceProviderCpuTests` (sluit de server de verbinding, dan laat de provider hem los) |
 | Gesimuleerde apparaten | `SimulatedDeviceProviderTests` (ook de Nederlandse naam van elke zone met zijn vroegere Engelse naam als id), `EngineHostTests` (`ZoneLengthsUnderTheEnglishNames_StillFitTheDutchZones`: een `settings.json` van vóór de Nederlandse namen), `SimulatedDevicesSwitchTests`, `SwitchableDeviceProviderTests`; de regel uitleg op Apparaten in `MainViewModelLampTests` (alleen gesimuleerd, gemengd, alleen echt en geen apparaten bij "Automatisch", en "Altijd" en "Nooit"; weg met een echt apparaat dat erbij komt of met "Altijd", terug als het weer alleen gesimuleerde zijn), `LampsViewModelTests` (`HasOnlySimulatedLamps`), `DeviceItemTests` (`IsSimulated`) en `LampsPageViewTests` (op de echte `LampsPage`: de regel zichtbaar en in de UI Automation-boom, zonder eigen link, zodat "Hoe komt een apparaat erbij?" de enige link naar Instellingen is, weg met een echt apparaat, "Altijd" of "Nooit"; en "Hoe komt een apparaat erbij?" met zijn tooltip over OpenRGB en Verversen, dat naar Instellingen gaat, waar de uitleg staat). OpenRGB weg na echte apparaten (`openrgb-weg`): `SimulatedDevicesSwitchTests` (echte apparaten komen en gaan en de gesimuleerde blijven weg, een nieuwe switch met `HadRealDevices` en OpenRGB niet bereikbaar toont er geen, vastgelegd in elke stand en één keer gemeld, "Altijd" houdt ze, met de hand terug op `false` tot er weer een echt apparaat is), `EngineHostTests` (`hadRealDevices` bij het starten toegepast, bewaard als een echt apparaat komt, ook uit de eerste lijst, en niet opnieuw geschreven), `EngineHostReloadTests` (met de hand; `false` met de hand terwijl er een echt apparaat is, wordt als `true` teruggeschreven), `JsonSettingsStoreTests` (lezen, alleen geschreven als `true`), `EngineApiTests` en `EngineRpcTests` (`GetHadRealDevicesAsync`, `OptionsChanged`), `MainViewModelLampTests` (welke lege staat bij welke combinatie, de staat volgt `OptionsChanged` en `DevicesChanged`, en wacht op de engine), `DeviceRescanViewModelTests` (`ReconnectButtonText`) en `LampsPageViewTests` (de kaart als lege staat met de regel en de verwijzing naar Herstarten in de UI Automation-boom, zonder eigen knop of live region; "Opnieuw verbinden" staat alleen in de statusregel en zegt daar met Verversen "Zoeken…"; de kaart komt terwijl de pagina open staat zonder zelf voorgelezen te worden, de statusregel wel; weg met een apparaat of zonder `hadRealDevices`) |
 | Verversen | `OpenRgbServerWatcherTests` (de watcher stuurt pakket 140 en krijgt `DeviceListUpdated` terug), `OpenRgbDeviceProviderRescanTests` (met `FakeOpenRgbConnector` en een nepklok: een apparaat dat terugkomt staat in de lijst en krijgt zijn kleuren, geen update binnen de 5 s of een mislukte verzending geeft een nieuwe verbinding terwijl de apparaten in de lijst blijven, een verbinding die sluit, zonder verbinding meteen verbinden, OpenRGB niet bereikbaar, een verbinding die nog onderweg was krijgt de vraag zelf, opnieuw verbinden dat mislukt terwijl de oude verbinding werkt telt als bereikt, een tweede vraag die meeloopt), `OpenRgbDeviceProviderServerTests` (hetzelfde over de socket met `OpenRgbTestServer`: `DevicesAfterRescan` voor een gewijzigde lijst, `AnswersRescan` uit voor een OpenRGB van vóór 1.0; met `ControllerDataAnswered` en kleine time-outs een zoekronde die langer duurt dan `LoadTimeout`: dezelfde verbinding, alle apparaten, en daarna nog steeds de goede lijst; en een server die wegvalt terwijl de provider wacht: meteen "Lost the connection" en weer verbonden), `OpenRgbDeviceProviderSlowReloadTests` (met `TimerCountingTimeProvider`, een nepklok die pas verder gaat als de provider wacht: geen lijst binnen `LoadTimeout` bij het verbinden gooit de verbinding weg en probeert het na `RetryDelay` opnieuw, herladen dat 10 s duurt houdt de verbinding, een verbinding die sluit valt meteen weg, geen lijst binnen precies `ReloadTimeout` geeft meteen een nieuwe verbinding zonder de klok verder te zetten en zonder een tweede zoekvraag, en `ListNotLoaded` als ook dat mislukt, met de volgende poging pas na `RetryDelay`), `OpenRgbNetConnectionTests` (een leesactie waar niemand op wacht loopt door en de volgende leest de lijst van daarna), `SwitchableDeviceProviderTests` en `SimulatedDeviceProviderTests` (de gesimuleerde zoeken opnieuw, uitgezet telt als klaar), `LightingControllerRescanTests` (`Unreachable` telt vóór `ListNotLoaded`) en `LightingControllerOpenRgbRescanTests` (de koptelefoon uit en weer aan met `InMemoryOpenRgb`: na het verversen in de lijst met zijn eigen kleur; OpenRGB niet bereikbaar geeft `Unreachable`), `EngineApiTests` (de oude `RescanDevicesAsync` geeft `true` bij `ListNotLoaded`), `EngineIpcServerTests` en `EngineRpcTests` (`RescanDevicesAsync` en `RescanDevicesWithOutcomeAsync` over de pipe, de app hoort `DevicesChanged`; een oudere engine zonder de nieuwe methode geeft `IsUnknownToEngine`), `DeviceRescanViewModelTests` (de melding bij `ListNotLoaded`, met en zonder andere RGB-software), `MainViewModelRescanTests` (met `FakeEngineApi.RescanGate`; de melding "niet bereikbaar" of "niet op tijd door" gaat weg als OpenRGB weer verbonden is; `KnowsRescanOutcome` uit voor een oudere engine), `UiTextNamesTests` en `RescanViewTests` (de knop houdt de focus, "Zoeken…", de melding als live region) |
+| Scherm | `ScreenMapperTests` (elke zijde, beginhoek, richting, gat, ongelijke aantallen, te veel of te weinig LED's), `ScreenSyncEffectTests` (vloeiing met een nepklok, bijna-zwart, een monitor die weg is, 0 bytes per beeld), `LightingControllerScreenTests` (elke WLED zijn monitor, één opname voor twee apparaten op één monitor, geen opname bij uit, pauze en afsluiten), `EngineApiScreenTests` (alleen op een WLED, de indeling en de monitoren over de pipe, een scène brengt effect en indeling terug), `CaptureProcessFrameSourceTests` en `CaptureProcessStarterTests` (starten, stoppen, opnieuw starten met een oplopende wachttijd, weg als de engine weg is), `BuurmansRgb.Screen.Tests` (de berichten, `CaptureLoopTests`, `CaptureSessionTests` en `DesktopDuplicationTests`: een verloren opname, zonder toegang, een opname die hangt, de oudere aanroep), `MainViewModelScreenTests` en `ScreenCardViewTests` (de tegel alleen bij een WLED, de keuze van de monitor en de melding). De indeling (`schermsync-indeling`): `ScreenLayoutPlacesTests` (de plek van elke LED), `ScreenLayoutEditorViewModelTests` (de knoppen, te veel of te weinig LED's, een ander LED-aantal), `ScreenLayoutEditorViewTests` (elke knop met Tab, namen voor een schermlezer, wat voorgelezen wordt), `ScreenLayoutViewTests` (de tekening), `MainViewModelScreenTests` (snel achter elkaar wijzigen stuurt de laatste stand, een WLED die wegvalt, een geweigerde wijziging), `EngineHostWledTests` (een wijziging binnen 100 ms bij de nep-WLED, en één keer bewaard), `LightingControllerFirstLedTests` (LED 1 en de lopende LED, die vanzelf stopt en niets bewaart) en `MonitorNumberPlaceTests`, `MonitorNumberWindowTests` en `MonitorNumbersTests` (de nummers op de goede monitor en schaal, zonder focus, vanzelf weg; de vensters blijven verborgen of buiten beeld) |
+| WLED | Met `FakeWled` en `TestWledProviders`, zonder echte WLED. `WledAddressTests` (IP, host naam, poort en een geplakte URL; een adres met een spatie, een gebruiker, een poort die geen getal is of een IPv4-adres met minder dan vier delen, zoals `192.168.140`, is ongeldig; een host naam liefst via IPv4), `WledInfoTests` (naam, MAC zonder dubbele punten, LED-aantal en UDP-poort uit `/json/info`; zonder `mac` of `leds`, met 0 LED's of HTML is het geen WLED), `WledPacketTests` (de kop van DNRGB, de startindex in twee bytes, de rest zwart), `WledFrameTests` (een pakket per 489 LED's met de juiste startindex, een frame alloceert niets), `WledDeviceProviderTests` (een WLED die antwoordt staat erbij, een die zwijgt alleen in de statussen; hetzelfde apparaat op IP en host naam blijft één WLED; dezelfde lijst opnieuw laden vraagt niets; kleuren als DNRGB, een verkeerd LED-aantal stuurt niets en een frame alloceert niets; de keepalive stuurt het laatste frame elke seconde opnieuw, ook zwart na "Alles uit"; na `Dispose` gaat er niets meer uit; een WLED die antwoordt krijgt elke 2 min een vraag en een die weg is elke 30 s, ook als hij van het een naar het ander gaat, en een die weg is laat de andere niet vaker vragen; die vraag ziet een WLED wegvallen en terugkomen en neemt een nieuwe naam of LED-aantal over; na slaapstand (`RestoreDevices`) komt de vraag binnen 30 s, niet meteen en niet later door een tweede herstel; een WLED die niet op tijd antwoordt (`FakeWled.IsHanging`) is niet bereikbaar en de ronde gaat door, en een WLED die antwoordt staat erbij zonder op een andere te wachten; toevoegen met een ongeldig adres, onbereikbaar, geen WLED of al toegevoegd op een ander adres (één WLED op het nieuwe adres); weghalen op id en op adres), `EngineHostWledTests` (de WLED uit `settings.json` licht op, blijft zwart na "Alles uit", een toegevoegde WLED wordt bewaard, een WLED die terugkomt krijgt zijn eigen kleur en de keepalive weer, en wat een WLED vertelde vóór de engine luisterde, wordt toch bewaard), `EngineApiWledTests`, `JsonSettingsStoreTests` (`wledDevices`), `SimulatedDevicesSwitchTests` (een WLED alleen verbergt de gesimuleerde apparaten, maar telt niet als `hadRealDevices`), `EngineRpcTests` en `DeviceInfoTests` voor het contract, en in de app `MainViewModelWledTests` (grijze kaart, toevoegen met de meldingen, weghalen op id of adres, de link weg bij een oudere engine), `LampsPageWledViewTests` (de groep tussen OpenRGB en de gesimuleerde apparaten, Weghalen op de kaart en de grijze kaart), `WledAddDialogViewTests` (de focus in het adres, de melding met waarschuwingsteken, Esc sluit) en `DeviceItemTests` |
 | Richting | `LedPlacesTests` (de plekken van een rij, een fan-ring en een matrix-map met brede toetsen en LED's die de map mist; een strip op 0° telt als zijn index, op 180° andersom en op 90° in het midden; een toetsenbord en een ring schuin; elke zone zijn deel van het apparaat), `WideKeysTests`, `DirectedEffectTests` (Regenboog, Golf en Kleurenloop over plekken van i / n geven precies het beeld per index, andersom gespiegeld), `LightingControllerDirectionTests` (zonder richting op elk gesimuleerd apparaat bit voor bit het beeld van vóór de richting, ook na het weer uitzetten; met richting de plekken van `LedPlaces.Along`, een strip op 180° gespiegeld, de andere effecten ongemoeid, één apparaat apart, "Zones gelijk" over de plekken van de langste zone, buiten 0–359 geweigerd, 0 bytes per frame), `EffectCatalogTests` en `EffectDirectionTests` (welke effecten een richting kennen), `EngineApiTests` en `EngineRpcTests` (`SetDirectionAsync` en `Direction` in de verlichting), `JsonSettingsStoreTests` en `JsonProfileStoreTests` (`direction` bewaren en lezen, zonder niet in het bestand, met de hand buiten één slag, een breuk of een woord), `MainViewModelDirectionTests` en `DirectionViewTests` (de schuif alleen bij Regenboog, Golf en een verspreide Kleurenloop, naast de snelheid, met naam, uitleg en "Volgorde" of de graden voor een schermlezer; Home of een klik op het schuifje kiest 0°; "Volgorde van de LED's" met de focus daarna op de schuif) |
 | Eigen effecten | `StepEffectTests` (blijven staan, overlopen, na de laatste stap de eerste, een patroon uitgerekt over meer of minder LED's, een stap zonder tijd overgeslagen, één stap staat stil, 0 bytes per frame), `CustomEffectsTests` (de `id`, de naam, de eerste vrije naam, de grenzen van stappen, kleuren en tijden, over JSON en terug), `LightingControllerCustomEffectTests` (de stappen op het apparaat, helderheid en snelheid, een effect dat er niet is wordt Statisch, ook in een scène, nieuwe stappen meteen zonder `LightingChanged`, dezelfde stappen houden hun `StepEffect`, verwijderen geeft Statisch als wijziging, 0 bytes per frame over alle gesimuleerde apparaten), `CustomEffectLibraryTests` (nieuw met een `id`, vervangen, op alfabet, dezelfde naam, de naam van een ingebouwd effect (ook in andere hoofdletters) of een onbekende `id` geweigerd, een ingebouwde naam uit het bestand wordt "Regenboog (eigen)", hooguit 32, een bestand dat even niet te lezen is en elke 5 s opnieuw geprobeerd wordt, het bestand een seconde na de laatste wijziging en bij afsluiten, ook na een schrijffout en een seconde daarna opnieuw, alleen de eerste fout met de hele stacktrace in het logboek, een stilgelegde timer na afsluiten met rust gelaten), `EffectNamesTests` (de ingebouwde namen van de engine gelijk aan die van de app, ook in elke vertaling), `JsonCustomEffectStoreTests` (bewaren en lezen, soepel lezen met de hand, kapotte JSON opzij), `EngineHostTests` (de effecten vóór de verlichting gelezen, een bestand dat bij het starten even niet te lezen is houdt het effect), `EngineApiTests` en `EngineRpcTests` (bewaren, kiezen en verwijderen over de pipe), `CustomEffectEditorViewModelTests` (een naam die niet bewaard is maakt plaats voor de echte met een melding die beide noemt, ook zonder Enter, en die weggaat als de engine het effect een andere naam geeft, Escape zet de naam terug zonder melding), `MainViewModelCustomEffectTests` (de effecten met de eigen effecten, maken, mengen kleurt de gekozen stap, hernoemen, een lege naam of die van een ingebouwd effect met een melding geweigerd, verwijderen, Annuleren in de vraag houdt het effect, LED-kleuren overnemen, een lijst van de engine die een wijziging inhaalt, een wijziging die de engine weigert toont zijn lijst, verbinden terwijl de engine `effects.json` niet kan lezen) en `CustomEffectViewTests` (het paneel op de echte pagina: namen voor een schermlezer, Delete op een stap, de focus na − en na Verwijderen of Annuleren in de vraag, Enter in de naam, een naam die telt als het vak de focus verliest, een naam die het effect verschuift, een lege of bezette naam met een melding die een schermlezer hoort en de echte naam terug als het vak de focus verliest, Escape in de naam; "LED-kleuren van dit apparaat overnemen" bij "Hele huis" grijs en vaag, de stijl van elke uitgeschakelde link) |
 | Uitleg bij het effect | `EffectOptionTests` (elke id in `EffectIds` heeft een zin, zodat een nieuw effect zonder zin faalt; een onbekend effect en een eigen effect zonder stappen geen; een eigen effect telt zijn stappen, "1 stap" enkelvoud, en een andere `Steps` geeft een nieuwe `Description`), `MainViewModelFollowLightingTests` (een ander effect van buiten de app, zoals een scène uit het tray-menu, geeft zijn zin), `MainViewModelCustomEffectTests` (een stap erbij in de editor, of een stap minder uit een andere instellingen-app, telt mee) en `EffectDescriptionViewTests` (op de echte `ColorPage`: de zin onder de effecttegels en als `HelpText` van elke tegel, verandert mee; in het kleinste venster (960 px breed) en bij 1000 px staan de laatste tegel, "Importeren…" en "Code plakken" voor elk effect op dezelfde plek en houdt de kaart Effect zijn hoogte) |
@@ -525,6 +542,61 @@ apparaat in het voorbeeld kijkt. Een paar dingen om te proberen:
   van het effect (`NoColorText`; de richting alleen als het effect er een heeft,
   `IsDirectionVisible`), zonder mengpaneel. Zo krijgt een later effect zonder kleur die
   kaart vanzelf.
+- **Schermopname (`schermsync`):** de engine praat alleen met `IScreenFrameSource`:
+  `Follow(monitoren, fps)` zegt welke monitoren nodig zijn, `Read` kopieert het laatste beeld in een
+  `ScreenFrame` dat het effect hergebruikt. `LightingController.Screen` roept `Follow` aan als de
+  verlichting of de pauze verandert, met elke monitor één keer, en met een lege lijst als geen
+  apparaat dat aan staat Scherm heeft of als er gepauzeerd is.
+  - **Eigen proces:** `CaptureProcessFrameSource` start `BuurmansRgb.Capture.exe` naast de engine
+    bij de eerste monitor en stopt hem bij de laatste. Zo komt er geen Direct3D in de engine (zie
+    "Metingen"). Een andere bron, bijvoorbeeld in de engine, vervangt alleen deze klasse.
+  - **Het kanaal** is stdin en stdout van dat proces: anonieme pipes zonder naam, die geen ander
+    programma kan openen. Naar het proces gaat een `FollowCommand`, terug komt per nieuw beeld een
+    `FrameMessage` (een vaste kop en de beeldpunten, hooguit 80 aan de lange kant), in buffers die
+    blijven bestaan. Een beeld komt nooit in een log, een bestand of het voorbeeld.
+  - **Nooit achterblijven:** het proces zit in een jobobject dat het afsluit als de engine weg is, en
+    het stopt ook zelf als stdin dichtgaat. Valt het proces uit, dan start de engine het opnieuw na
+    1 s, telkens dubbel zo lang tot 1 minuut; na een minuut goed draaien begint dat weer bij 1 s.
+  - **Opnemen** (`src/BuurmansRgb.Capture`): per monitor een `MonitorCapture` met
+    `DuplicateOutput1` in BGRA8, met een terugval op `DuplicateOutput`. De videokaart verkleint het
+    beeld met mipmaps, dus alleen het kleine beeld komt naar de processor. Een beeld met
+    `LastPresentTime` 0 (alleen de muis) telt niet. Het manifest staat op Per-Monitor-V2: zonder
+    weigert `DuplicateOutput1`.
+  - **Herstel:** `RecoveryPolicy` begint na een verloren opname meteen opnieuw en wacht bij herhaling
+    100, 200, 400, 800 en dan 1000 ms; zonder toegang (UAC, het vergrendelscherm) 2 s. De teller
+    gaat pas terug naar 0 bij een echt beeld. Na elk verlies zoekt het proces de monitor opnieuw op
+    aan zijn apparaatpad en maakt het een nieuw Direct3D-apparaat, want het nummer en de videokaart
+    kunnen intussen anders zijn. Een onverwachte fout stopt het proces, en dan geldt de herstart
+    hierboven.
+  - **In `engine.log`:** `CaptureProcessLog` schrijft de start (met proces-id), welke monitoren het
+    proces volgt, de foutcode bij het stoppen en elke herstart. `MonitorLog` in het proces meldt per
+    monitor het eerste beeld, waarom de opname niet lukt of wegvalt (de aanroep met de naam en de
+    waarde van de HRESULT) en wanneer hij terug is, alleen als er iets verandert. Dat gaat via stderr
+    naar de engine. Staat er geen "the first image came in", dan kwam er geen beeld. Grens per uur:
+    200 foutregels per monitor, 2000 regels van het proces (start, stop en alle monitoren samen) en
+    2000 van de bron; daarna één regel tot wanneer ze wegblijven. De regel dat een monitor terug is,
+    valt niet onder de grens van `MonitorLog`: er is er hooguit één per geschreven fout, dus het log
+    eindigt niet op een fout terwijl de opname werkt. Nooit beeld of kleuren.
+  - **Een stil scherm** geeft geen nieuwe beelden: het laatste blijft gelden, ook voor een WLED die
+    er later bij komt.
+  - **Monitoren** herkent de engine aan het apparaatpad van DisplayConfig, niet aan het nummer. Een
+    leeg pad is de hoofdmonitor. `ScreenMonitorsChanged` meldt de app een andere lijst.
+  - **Rekenen:** `ScreenMapper` zoekt per LED zijn stuk rand één keer per beeldmaat op en neemt het
+    gemiddelde in lineair licht. `ScreenSyncEffect` vloeit daarheen op de tijd (dus gelijk bij 30 en
+    60 fps) en maakt bijna-zwart zwart.
+  - **Indeling:** `ScreenLayout` heeft alles voor de editor (monitor, LED's per zijde,
+    beginhoek, richting, gat, diepte, vloeiing). `IEngineApi.SetScreenLayoutAsync` zet hem,
+    `LightingInfo.Screen` geeft hem terug, en `settings.json` en `profiles.json` bewaren hem onder
+    `screen`. `ScreenLayout.PlaceLeds` zegt waar elke LED zit; `ScreenMapper` en de tekening in de
+    app gebruiken dezelfde plekken.
+  - **Editor:** `ScreenLayoutEditorViewModel` met `ScreenLayoutEditor` (XAML) en `ScreenLayoutView`
+    (de tekening). Elke klik of stap van de schuif gaat meteen weg; wacht er al een wijziging op de
+    engine, dan vervangt de nieuwe die. De engine bewaart pas een seconde na de laatste
+    (`EngineSettingsSaver`). Een WLED die weg is, weigert de engine, en dan toont de app de melding.
+  - **Monitoren herkennen** doet de app zelf: `MonitorNumbers` leest bij elke klik de plek van de
+    monitoren, `MonitorNumberPlace` rekent het vak uit in echte beeldpunten en
+    `MonitorNumberWindow` toont het 4 s zonder focus en zonder knop in de taakbalk. Het nummer is de
+    plek in de lijst van de engine (hoofdmonitor eerst), hetzelfde als voor de naam in de keuze.
 - **Richting:** zonder `Direction` (null) rendert een effect over de buffer van het apparaat zoals
   altijd, met `i / n` per LED. Met een richting rekent `DeviceOutput` bij de eerste `Show` met een
   andere hoek (en voor elke nieuwe apparatenlijst, die nieuwe outputs maakt) per LED zijn plek uit
@@ -1291,6 +1363,11 @@ apparaat in het voorbeeld kijkt. Een paar dingen om te proberen:
   een zone; een zone die de engine niet (meer) kent, slaat hij over, zoals een onbekend
   apparaat. Een apparaat of zone zonder LED's knippert niet, maar stopt wel de flits die liep,
   zoals een apparaat zonder LED's al deed vóór er zones knipperden.
+- **LED 1 laten oplichten:** `IEngineApi.ShowFirstLedAsync`, in de engine een `FirstLedFlash` op
+  dezelfde plek als `DeviceFlash` (beide `IDeviceFlash`): 3 s de eerste LED wit, daarna een witte LED
+  langs het hele apparaat, 30 LED's per seconde en 4 tot 12 s lang. Hij eindigt op de engine-tijd, dus
+  ook als de app weg is, en eerder door een pauze, een nieuwe apparatenlijst of een andere flits. Er
+  verandert niets aan de verlichting, dus er wordt niets bewaard of gemeld.
 - **LED's tellen:** `IEngineApi.StartZoneCountAsync`, `SetZoneCountAsync` (een
   `ZoneCountChange`: LED, pauze of tempo), `StopZoneCountAsync` en het event `ZoneCountChanged`
   met een `ZoneCountInfo`. Het tekenen zit in de controller, naar het voorbeeld van
@@ -1709,6 +1786,13 @@ Gemeten op de ontwikkel-pc; "één kern" is het percentage van één CPU-kern.
 | Engine | Verversen terwijl OpenRGB lang zoekt (`verversen-time-out`): geen eigen engine en geen echte OpenRGB gemeten. Los meetprogramma in Release (`artifacts\verversen-time-out\` in de werkruimte van de nacht): `OpenRgbDeviceProvider` met de echte `OpenRgbNetConnector` tegen de nep-OpenRGB-server (`OpenRgbTestServer`) op loopback, één apparaat van 104 LED's; `SetLeds` 200.000 keer na 20.000 opwarmen, en 500 keer herladen na een `DeviceListUpdated`; drie rondes om en om met het begin van de branch (481af2c) | Per frame (`SetLeds` met versturen) 17,8–18,4 µs, vóór 17,9–18,3 µs, 0 bytes per frame; herladen 0,445–0,485 ms, vóór 0,444–0,456 ms: geen verschil buiten de ruis. Geen timer of polling erbij: het wachten loopt alleen tijdens een herlaadactie | Herladen ~74,1–74,7 KB tegen ~73,4–73,7 KB per keer (~0,5 KB meer: een `TaskCompletionSource`, de handler voor `Closed` en de vervolgtaak); proces 47–49 MB working set, 23–25 MB private, gelijk |
 | Engine | Effecten opschonen (`effecten-opschonen`, refactorplan 26-11-2026, taak 5): de snelheid van Regenboog, Golf, Kleurenloop, Komeet, Scanner, Fonkelen en Vuur is een `const` (geen parameter, geen tak voor een negatieve snelheid, geen `FiniteSpeed`), één private `ColorAt` bij Regenboog en Golf (die van Kleurenloop is ongewijzigd), `EffectMath.CopyColors`. Geen eigen engine gemeten (de mutex en de events `Local\BuurmansRgb.Engine*` gelden voor de hele sessie). Los meetprogramma in Release zonder engine (`artifacts\effecten-opschonen\Meter\` in de werkruimte): `Render` van elk effect over 104 LED's, 20.000 frames opwarmen en 200.000 frames, vier rondes om en om met `json-bestanden-delen` (zonder deze taak) | Mediaan per frame vóór → na: Regenboog 1,60 → 1,55 µs (met plekken 1,26 → 1,24), Golf 2,23 → 2,21 (1,90 → 1,79), Kleurenloop (zes rondes na een laatste aanpassing van `ColorAt`, die weer de plek plus verschuiving krijgt zoals vóór de taak) 2,38 → 2,47 (spreiding 2,35–2,68, de code is gelijk aan vóór de taak, dus het verschil is ruis), met plekken 2,02 → 1,97, Komeet 1,56 → 1,55, Scanner 1,39 → 1,12, Fonkelen 2,47 → 2,47, Vuur 10,32 → 10,28 µs; de pc was niet stil | 0,00 B per frame vóór en na, bij alle effecten |
 | Engine | Lichtcontroller opsplitsen (`lichtcontroller-opsplitsen`, refactorplan 26-11-2026, taak 10): `LightingController` in partial-bestanden, `CustomEffectPlayers`, `Mutate` en `SetOption`, geen render bij een `SetOverlay` die niets verandert. Geen eigen engine gemeten (de mutex en de events `Local\BuurmansRgb.Engine*` gelden voor de hele sessie). Los meetprogramma in Release zonder engine (`artifacts\lichtcontroller-opsplitsen\Meter\` en `meting.md` in de werkruimte): `RenderAnimationFrame` met Regenboog en alleen `Providers.Simulated`, 200.000 frames na opwarmen, vijf rondes om en om met het begin van de branch (75c67a5); en 20.000 keer `SetLighting` | Mediaan per frame vóór → na: toetsenbord (104 LED's) 1,331 → 1,280 µs, alle gesimuleerde apparaten (246 LED's) 3,767 → 3,702 µs: geen verschil buiten de ruis. `SetLighting` 4,785 → 5,020 µs per aanroep (spreiding 4,67–5,63, ruis) | 0,00 B per frame vóór en na; `SetLighting` 1.852 → 1.940 B per aanroep (de closures van `Mutate`, geen pad per frame) |
+| Engine | WLED (`wled-koppeling`, na review ronde 1): de echte engine in Release van c7a39916, app dicht, met een eigen profielmap (`USERPROFILE`, `APPDATA` en `LOCALAPPDATA` van het meetprogramma), 30 fps en `"simulatedDevices": "never"`, zodat "zonder" echt geen apparaten heeft en de engine dan ook niet rendert. Twee nep-WLED's op loopback (`FakeWled`, 120 en 600 LED's, de tweede in 2 pakketten per frame); 15 s opwarmen, 300 s meten (10 polls), drie rondes in wisselende volgorde. Daarnaast per onderdeel een eigen proces met alleen de provider (`TestWledProviders` met een klok die de poll of de keepalive uitzet), en een proces dat alleen elke 30 s wakker wordt of alleen elke 30 s `/json/info` van twee adressen vraagt met `HttpClient`, met en zonder `Connection: close` (`artifacts\wled-meting-2\` in de werkruimte van de nacht). Na `--exit` kwam er geen pakket meer en stopte de engine in 0,09–0,12 s | **Engine:** statisch 0,23–0,28 % van één kern met twee WLED's tegen 0,07–0,10 % zonder (boven het budget van ~0 %); Regenboog 0,67–0,90 % met twee WLED's (binnen < 1 %) tegen 0,07–0,13 % zonder. **Per onderdeel**, alleen de provider: leeg proces 0,00 %; alleen de poll 0,15 % (drie keer gelijk, ~44 ms CPU per ronde van twee WLED's); alleen de keepalive 0,02–0,05 % (los 0,13 ms per tik van 3 pakketten); beide 0,16–0,17 %; 30 fps naar beide 0,67–0,78 %. Elke 30 s alleen wakker worden kost 0,01 %, elke 30 s twee keer `HttpClient` 0,11–0,15 %, met en zonder hergebruik van de verbinding. Het statische verschil is dus vooral de poll van 30 s, en daarvan vooral `HttpClient` zelf; de keepalive is een kwart of minder. Gaat het pollen achter elkaar door, dan kost een ronde 1,8–3,1 ms: de kosten zitten in koude code na 30 s stilte. Langer dan 5 min per proces is niet gemeten | Statisch met twee WLED's 27–45 MB working set, 13–22 MB private; Regenboog 28–45 MB en 13–22 MB (zonder WLED's 22–32 MB en 11–14 MB): binnen het budget |
+| Engine | WLED, een zuiniger poll (`wled-koppeling`): een WLED die antwoordt krijgt elke 2 min een vraag in plaats van elke 30 s. Gemeten zoals in de rij hierboven (echte engine in Release, app dicht, eigen profielmap, 30 fps, `"simulatedDevices": "never"`, dezelfde twee nep-WLED's, 15 s opwarmen), met de engine van vóór (eaf2d3ee) en na (456f22d2) om en om in dezelfde sessie, drie rondes in wisselende volgorde. Langer dan toen, zodat er meer vragen van 2 min in vallen: statisch met twee WLED's 480 s (4 rondes van vragen, vóór 16), Regenboog 360 s (3, vóór 12), statisch zonder WLED's 300 s. De pc was niet stil (7–50 % belast). `artifacts\wled-meting-3\` in de werkruimte van de nacht. Na `--exit` kwam er geen pakket meer en stopte de engine in 0,09–0,15 s | Statisch met twee WLED's 0,15–0,16 % van één kern, vóór 0,21–0,27 %: binnen het budget voor een statische kleur met WLED's (< 0,2 %, na deze meting vastgesteld). Zonder WLED's 0,11–0,14 %, vóór 0,10–0,11 %: daar is geen WLED om te vragen, dus waarschijnlijk ruis (de pc was bij de nieuwe engine drukker). Regenboog met twee WLED's 0,61–0,71 %, vóór 0,68–0,79 % (binnen < 1 %). Statisch scheelt dat ~36 ms CPU per ronde die wegvalt | Statisch met twee WLED's 28–43 MB working set en 12–18 MB private, vóór 28–48 en 13–23 MB; Regenboog 29–42 en 13–18 MB, vóór 29–46 en 13–23 MB; zonder WLED's 22–31 en 11–14 MB, vóór 22–32 en 11–14 MB: binnen het budget |
+| Schermopname, los proefprogramma | **Ontwikkel-pc** (i9-10900K, Intel UHD 630, twee monitoren van 1920 × 1080 op 60 Hz, SDR), deel 2 van het plan voor `schermsync`: Desktop Duplication met CsWin32, elk beeld verkleind tot 60 × 33 en teruggelezen, ook als het scherm stilstaat. Het proefprogramma staat buiten de repo (`Ai-work\adhoc\BuurmansRgb\2026-12-23-schermsync-meting\`: `src\` is de code, `meting\` de map om op een andere pc te draaien). Uitkomst: **CsWin32**, en **voorlopig een eigen proces**, want in de engine zou het ongeveer 43 + 41,7 = 85 MB worden (een schatting, niet in de engine gemeten), boven het budget van 60 MB. De meting op de pc met de twee monitoren moet dat nog bevestigen | Twee monitoren: 0,60 % van één kern op 30 fps (andere rondes 0,78 en 1,21 %) en 1,15 % op 60 fps, videokaart 7,9 en 15,8 %. Eén monitor: 0,33 en 0,70 %, videokaart 4,0 en 8,0 % | Eigen proces 67,7 MB working set met twee monitoren, 54,0 MB met één. Direct3D en de opname zelf: +41,7 en +28 MB; na opruimen blijft een proces op ~58 MB staan (ervoor 25 MB) |
+| Engine en opnameproces | **Ontwikkel-pc**, Scherm (`schermsync`), lange meting: engine en `BuurmansRgb.Capture` in Release, gepubliceerd zoals de installer, app dicht, eigen profielmap, twee nep-WLED's (`FakeWled`, 120 LED's) op loopback, elk op Scherm met een eigen echte monitor; 7 minuten op 30 fps en 4 minuten op 60 fps, per minuut gemeten. De schermen stonden meestal stil, dus er kwamen weinig beelden: de CPU van het opnameproces is een ondergrens (elk beeld verwerken: zie de rij hierboven) | Engine 0,64–0,99 % van één kern op 30 fps, 1,19–1,61 % op 60 fps. Opnameproces 0,52–0,82 % en 0,28–0,62 % | Engine 24–39 MB working set, 15–18 MB private, loopt niet op. Opnameproces 66 MB en 37–38 MB private (budget: < 80 MB en < 3 % van één kern) |
+| Engine en opnameproces | **Ontwikkel-pc**, Scherm (`schermsync`), dezelfde opzet, maar met een meetprogramma dat als app verbonden is (dat kost de engine ~10–20 MB extra); twee rondes van 60 s per stand. Zonder Scherm loopt er geen opnameproces | Engine zonder apparaten 0,12 en 0,17 %, twee WLED's op Statisch 0,16 en 0,26 %, Scherm met twee monitoren op 30 fps 0,73 en 1,05 %, op 60 fps 1,04 en 1,14 %, twee strips op één monitor (één opname) 0,92 en 0,96 %. Opnameproces 0,12–0,73 % | Engine 36–37 MB zonder apparaten, 48 MB op Statisch, 51–52 MB met Scherm op 30 fps, 55–56 MB op 60 fps, 58 MB met twee strips op één monitor (hoogste stand 59,8 MB). Opnameproces 66–67 MB, met één monitor 53 MB |
+| Engine en opnameproces | **Ontwikkel-pc**, Scherm (`schermsync`) na review ronde 1 (monitor opnieuw opzoeken na een verlies, regels in `engine.log`): Release-build, app dicht, eigen profielmap, de gesimuleerde WLED van 100 LED's op Scherm met de hoofdmonitor, 30 fps, het scherm meestal stil; één minuut, daarna het opnameproces hard gestopt en na de herstart nog een minuut. Geen vergelijking met de rijen hierboven: één monitor en andere apparaten. Per beeld is er niets bij gekomen | Engine 0,44 en na de herstart 0,16 % van één kern, opnameproces 0,08 en 0,13 % | Engine 30,2 en 32,5 MB working set, 14,1 en 13,8 MB private; opnameproces 52,7 en 52,5 MB, 23,6 en 23,4 MB private |
+| Engine en opnameproces | **Ontwikkel-pc**, de editor voor de indeling (`schermsync-indeling`): Release-build, app dicht, eigen profielmap, 30 fps, 15 s opwarmen en dan 60 s meten, om en om met `schermsync` (98c441ab). Regenboog op de gesimuleerde apparaten (drie paren) en Scherm op de gesimuleerde WLED van 100 LED's met de hoofdmonitor, het scherm meestal stil (zes paren). Per beeld komt er niets bij: de plekken van de LED's worden één keer per indeling berekend. LED 1 laten oplichten zelf is niet gemeten; het duurt hooguit 15 s | Engine met Regenboog 0,21–0,39 % van één kern, basis 0,26–0,42 %; met Scherm 0,39–0,73 % (gemiddeld 0,63), basis 0,47–0,91 % (gemiddeld 0,65): geen verschil buiten de ruis | Engine met Regenboog 27,2–28,7 MB working set en 11,9–12,1 MB private, basis 27,2–28,4 en 11,8–11,9 MB; met Scherm 29,1–32,0 en 13,7–15,7 MB, basis 29,2–33,7 en 12,4–15,9 MB |
 | App (testproces, Release) | Losse LED's en letters op de toetsen (`ctrl-klik-selectie`): de engine verandert niet. Gemeten is `OnRender` van het voorbeeld van het gesimuleerde toetsenbord (104 toetsen, 900 px breed, 10 LED's gekozen, elke frame andere kleuren), in een tijdelijke testklasse (daarna weg) in Release, 20.000 beelden opwarmen en 5 × 40.000 beelden, drie keer om en om met de build van `toetsenbord-laag` (plus een eerdere run van vóór) (`artifacts\ctrl-klik-selectie\meting.md` in de werkruimte). Na: met letters op de toetsen. Zonder de 92 `DrawDrawing`-aanroepen (een proef) is het weer 18.352 B en ~13–16 µs: de view zelf maakt per beeld niets aan, de extra bytes zijn de opnames van WPF zelf. Bij 20 beelden per seconde is dat ~0,2 ms CPU en ~270 KB extra per seconde, alleen zolang het toetsenbord open in beeld is | Vóór 13,4–32,6 µs (beste 13,4), na 22,2–33,1 µs (beste 22,2) per beeld; de pc was niet stil, dus de ruis is groot | Vóór 18.352 B, na 31.864 B per beeld (WPF) |
 | App (Release, zichtbaar) | Op Lampen, regenboog | ~5,0 % van één kern (was 10,2 % vóór de begrenzing van het voorbeeld) | 166 MB working set, 83 MB private |
 | App (Release, zichtbaar) | Op Kleur met "Hele huis", regenboog | ~3,2 % van één kern (was 3,8 %) | 179 MB working set, 88 MB private |
@@ -1781,8 +1865,10 @@ downloads en haalt de Inno Setup-compiler van NuGet; met `-Iscc <pad>` gebruik j
 `ISCC.exe`. Zonder `-Version` is de versie 1.0.0. Alles komt in `artifacts\installer`, dat git
 negeert. Hoe het werkt en waarom: [openrgb-meeleveren.md](openrgb-meeleveren.md).
 
-Het script publiceert eerst de engine en dan de instellingen-app naar dezelfde map. Die tweede
-publicatie compileert de app vooraf met ReadyToRun (zie "Bouwen, starten en testen"), net als elke
+Het script publiceert eerst de engine, dan het opnameproces (`BuurmansRgb.Capture.exe`) en dan de
+instellingen-app naar dezelfde map; ze delen de .NET-runtime, dus het opnameproces voegt er 1,4 MB
+aan toe. De setup stopt het opnameproces bij een update en bij verwijderen samen met de engine. De
+laatste publicatie compileert de app vooraf met ReadyToRun (zie "Bouwen, starten en testen"), net als elke
 andere `dotnet publish` van de app. Wat `dotnet publish` daarvoor de eerste keer van nuget.org
 haalt: met `-r win-x64 --self-contained`, zoals het script, haalt de engine al de runtime voor
 win-x64 (`microsoft.netcore.app.runtime.win-x64`, `microsoft.windowsdesktop.app.runtime.win-x64`
@@ -1836,7 +1922,7 @@ ReadyToRun; de app is dan 0,2–0,7 s later bruikbaar (niet getest).
     (`Win32_Process`, `GetOwnerSid` en `GetOwner`) de eigenaar van zijn ouderproces, de eerste
     kopie; een ouder die later startte dan hijzelf is een ander proces met hetzelfde id.
   - Dezelfde gebruiker: `BuurmansRgb.Engine.exe --exit`, tot 10 s wachten tot zijn engine weg is
-    (WMI, per SID), dan `taskkill /F /FI "USERNAME eq DOMEIN\naam"` voor engine en
+    (WMI, per SID), dan `taskkill /F /FI "USERNAME eq DOMEIN\naam"` voor engine, opnameproces en
     instellingen-app als vangnet; autostart uit `HKCU`, instellingen uit `{userappdata}`.
   - Een andere beheerder: geen `--exit` (de signalen `Local\BuurmansRgb.Engine*` hebben de
     standaard-DACL van de gebruiker, dus een proces van een ander account opent ze niet), meteen
@@ -2429,6 +2515,80 @@ Instellingen); een nieuwe installatie begint met "Uitzetten", kies dus eerst "La
    oudere versie RGB Fusion op Niet meer melden gezet (`rgbfusion` in `settings.json`), dan komt
    ook Control Center niet. Zie je bij het openen van het G HUB-venster een eigen proces naast
    de agent (`lghub.exe`?), noteer het in `docs/hardware.md`.
+
+### WLED
+
+Met de WLED's achter de monitoren (`docs/hardware.md`, "WLED"). Zet in de WLED zelf een eigen
+effect aan, zodat je ziet wanneer hij teruggaat.
+
+1. Kies op Apparaten "WLED toevoegen" en typ het IP-adres van de eerste WLED: hij staat onder
+   "WLED" met zijn naam en LED-aantal, en het venster zegt "WLED-Bureau, 120 LED's – erbij
+   gezet." Typ daarna zijn host naam (`<naam>.local`): "… stond er al.", en er blijft één kaart.
+   Typ het adres van je router of van een pc: "Op dat adres antwoordt wel iets, maar het is geen
+   WLED.", en een adres waar niets is: "Op dat adres antwoordt niets. …".
+2. Kies Statisch, een kleur, de helderheid en Aan/Uit op de kaart, en daarna Regenboog en
+   Knipperen: de strip doet mee. Laat hem een paar minuten op één kleur staan: hij blijft die
+   kleur en gaat niet terug naar zijn eigen effect. Heeft een strip meer dan 489 LED's, kijk dan
+   of het einde van de strip ook meedoet.
+3. Zet de WLED uit op zijn kaart en kies daarna "Alles uit" bovenin: de strip wordt zwart en
+   blijft zwart, ook na een minuut.
+4. Sluit de engine af via het tray-icoon: binnen een paar seconden speelt de WLED weer zijn eigen
+   effect.
+5. Haal de stekker van de WLED eruit: binnen ongeveer 2 min (de vraag van elke 2 min plus de 5 s
+   die een vraag mag duren) staat er een grijze kaart "Niet bereikbaar"
+   onder Apparaten, en bij "Hele huis" telt hij niet mee. Stop de stekker terug: binnen 30 s nadat
+   de WLED weer op het netwerk is, is hij terug, zonder herstart. Zet de pc in slaapstand, haal de
+   stekker eruit en maak de pc wakker: binnen ongeveer 40 s is de kaart grijs. Geef hem
+   in de router een ander IP-adres en voeg dat adres toe: "… stond er al", en `wledDevices` in
+   `settings.json` heeft het nieuwe adres en geen tweede regel.
+6. Kies Weghalen op de kaart van een WLED, en op een grijze kaart: de kaart is weg en de regel
+   in `wledDevices` ook. De WLED gaat na een paar seconden terug naar zijn eigen effect.
+7. Voeg de tweede WLED toe en geef elk een andere kleur: elke strip krijgt zijn eigen kleur.
+8. **Helderheid:** zet de helderheid in de WLED-app of de webpagina van de WLED op 50 % en in
+   BuurmansRgb de kleur wit op 100 %. Is de strip vol (BuurmansRgb gaat boven de WLED-helderheid)
+   of half (de WLED-helderheid geldt ook voor wat BuurmansRgb stuurt)? Noteer het in
+   `docs/hardware.md` bij "WLED". Is hij half, dan hoort er in een volgende stap `bri` bij
+   (`docs/bouwplan.md`, V13 en V17).
+
+### Scherm
+
+Met twee WLED's achter twee monitoren, in SDR. Kies op Kleur per WLED de tegel **Scherm** en stel
+eerst de indeling in, het liefst zonder de handleiding erbij (dat is het open criterium van deel 4):
+
+- **Monitoren herkennen:** op elke monitor staat 4 seconden een groot nummer, linksonder en even
+  groot ten opzichte van het scherm, ook als de monitoren een verschillende schaal hebben (bijv.
+  100 % en 150 %). Het is het nummer voor de naam in de lijst. Typ intussen door in een ander
+  programma: dat houdt de focus.
+- **LED 1 laten oplichten:** de eerste LED is wit en de rest donker, daarna loopt er een LED langs de
+  strip. Kies de hoek en de richting die je ziet. Sluit de app tijdens het lopen: de strip gaat toch
+  vanzelf terug naar zijn kleuren.
+- **LED's per kant:** zet ze goed tot er "Alle … LED's zijn ingedeeld." staat, en schuif met Diepte
+  en Vloeiing: de strip verandert meteen mee. Start de engine opnieuw: de indeling staat er nog.
+
+Loop daarna dit na:
+
+1. Zet een rood venster op monitor 1 en een blauw op monitor 2, tegen een zijkant: elke strip
+   kleurt alleen voor zijn eigen monitor, aan de kant van het venster.
+2. Zet beide WLED's op dezelfde monitor: ze doen hetzelfde, en Taakbeheer toont één
+   `BuurmansRgb.Capture`.
+3. Speel een gewone video af: de strip gaat vloeiend mee en flikkert niet in donkere stukken.
+4. Laat een UAC-vraag komen en annuleer hem, wissel de resolutie, start en stop een spel op volledig
+   scherm, en zet een monitor uit en aan. De strip gaat telkens binnen een paar seconden vanzelf
+   verder. Haal een monitor los: de strip wordt zwart en Kleur zegt "Monitor '…' niet gevonden".
+5. Vergrendel de pc (Win+L): `BuurmansRgb.Capture` verdwijnt uit Taakbeheer, en na het ontgrendelen
+   komt hij terug. Zet beide WLED's uit: hij verdwijnt ook.
+6. Sluit de engine af in Taakbeheer (Taak beëindigen): `BuurmansRgb.Capture` verdwijnt mee.
+7. Bewaar een scène met beide WLED's op Scherm, kies een andere scène en ga terug: beide strips
+   volgen weer hun eigen monitor.
+8. Speel een beschermde video af (bijv. Netflix) en noteer of de strip zwart wordt.
+9. Draai de meting: pak de map `meting` van het proefprogramma uit en start `Start-meting.cmd`
+   (uitleg in `LEESMIJ.txt`). De uitkomst bevestigt of verandert de keuze voor een eigen proces.
+10. Meet het geheugen van de engine met beide WLED's op dezelfde monitor, 30 fps en de
+    instellingen-app open: in Taakbeheer, tabblad Details, de kolom "Werkset (geheugen)" van
+    `BuurmansRgb.Engine.exe`. Dat moet onder de 60 MB blijven; op de ontwikkel-pc was het 59,8 MB.
+
+Volgt een strip zijn monitor niet, kijk dan in `engine.log` naar de regels met "capture process" en
+"Monitor": of het proces startte, of er een eerste beeld kwam en welke fout Windows gaf.
 
 ## Mappen en documenten
 

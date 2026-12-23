@@ -9,7 +9,8 @@ namespace BuurmansRgb.UI.ViewModels;
 // under, such as the simulated devices; "all devices" has none. LocationLabel tells twins apart
 // (DeviceLocationLabels) and shows under the device; LocationToolTip holds the whole location.
 // LacksDirectMode warns that the device may not show the colors (DeviceInfo.HasDirectMode).
-// IsSimulated is true for a device of Providers.Simulated, not of OpenRGB.
+// IsSimulated is true for a device of Providers.Simulated, not of OpenRGB. IsWled is true for a
+// WLED, also the simulated one.
 public sealed record DeviceItem(
     string? DeviceId,
     string Name,
@@ -20,9 +21,14 @@ public sealed record DeviceItem(
     string? LocationLabel = null,
     string? LocationToolTip = null,
     bool LacksDirectMode = false,
-    bool IsSimulated = false)
+    bool IsSimulated = false,
+    bool IsWled = false)
 {
     public bool ShowsLocationLabel => LocationLabel is not null;
+
+    // A WLED the user added gets Weghalen on its card; the simulated one follows its switch on
+    // Instellingen instead.
+    public bool CanRemove => IsWled && !IsSimulated;
 
     // The name with the location label, so twins such as the RAM sticks of a kit stay apart where
     // only one line fits, such as in the lamp choice.
@@ -45,8 +51,10 @@ public sealed record DeviceItem(
         var typeName = TypeNameOf(device.Type);
         var leds = LedLineOf(device);
         var details = typeName is null ? leds : UiText.Format(Strings.DeviceDetailsWithType, typeName, leds);
-        return new(device.Id, device.Name, details, device.Type, typeName, UiText.Lookup("DeviceSource", device.Source),
-            locationLabel, ToolTipOf(device.Location), !device.HasDirectMode, device.Source == DeviceSource.Simulated);
+        var simulated = device.Source == DeviceSource.Simulated;
+        var group = device.IsWled && !simulated ? Strings.WledGroup : UiText.Lookup("DeviceSource", device.Source);
+        return new(device.Id, device.Name, details, device.Type, typeName, group,
+            locationLabel, ToolTipOf(device.Location), !device.HasDirectMode, simulated, device.IsWled);
     }
 
     // The number of LEDs, with the zones when there are more: "92 LED's in 2 zones", "60 LED's" or

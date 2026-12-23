@@ -3,9 +3,9 @@ using BuurmansRgb.Core;
 
 namespace BuurmansRgb.Engine.Sharing;
 
-// The JSON of a shared scene or own effect (Contracts.SharedFiles), version 1 or 2 (SharedFormat).
-// Version 2 is a scene with a layer over the effect ("overlay"); any other file is version 1, as
-// before the layer, so a version from before it still reads that. Read strictly, unlike
+// The JSON of a shared scene or own effect (Contracts.SharedFiles), version 1 to 3 (SharedFormat).
+// Version 2 is a scene with a layer over the effect ("overlay"), version 3 one that shows the
+// screen effect; any other file is version 1, so an older version still reads that. Read strictly, unlike
 // the files of the engine: it comes from someone else, so a name twice in one object, a value of
 // the wrong type or a missing one that is required refuses the whole file (SharingJsonContext),
 // and SharedFileReader checks every value. A field the engine does not know is skipped, so a scene
@@ -57,6 +57,31 @@ internal sealed record SharedLighting
     public SharedColorLoop? ColorLoop { get; init; }
 
     public Dictionary<string, List<RgbColor>>? EffectColors { get; init; }
+
+    public SharedScreenLayout? Screen { get; init; }
+}
+
+// How the LEDs go around the monitor (ScreenLayout), without the monitor: that is of the pc the scene
+// comes from, and on another pc it is the main one. Without the LEDs of the sides they go evenly around it.
+internal sealed record SharedScreenLayout
+{
+    public int? Top { get; init; }
+
+    public int? Right { get; init; }
+
+    public int? Bottom { get; init; }
+
+    public int? Left { get; init; }
+
+    public string? StartCorner { get; init; }
+
+    public bool? Clockwise { get; init; }
+
+    public int? BottomGap { get; init; }
+
+    public int? Depth { get; init; }
+
+    public int? Smoothing { get; init; }
 }
 
 internal sealed record SharedColorLoop

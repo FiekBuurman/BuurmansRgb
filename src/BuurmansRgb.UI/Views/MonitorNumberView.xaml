@@ -1,0 +1,10 @@
+<!-- The number of "Monitoren herkennen". It fills whatever size the window has, so it needs to know
+     nothing about the scale of the monitor. -->
+<Border x:Class="BuurmansRgb.UI.Views.MonitorNumberView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Background="{DynamicResource PreviewBgBrush}" BorderBrush="{DynamicResource TextBrush}" BorderThickness="2">
+    <Viewbox Margin="6">
+        <TextBlock x:Name="Number" Margin="12,0" FontFamily="{StaticResource TextFont}" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
+    </Viewbox>
+</Border>

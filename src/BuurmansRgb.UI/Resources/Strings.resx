@@ -218,6 +218,9 @@
   <data name="Effect_per-led" xml:space="preserve">
     <value>Per LED</value>
   </data>
+  <data name="Effect_screen" xml:space="preserve">
+    <value>Scherm</value>
+  </data>
   <data name="EffectDescription_static" xml:space="preserve">
     <value>Eén kleur die blijft staan.</value>
     <comment>Onder de effectkeuze op Kleur, en de hulptekst van die keuze voor een schermlezer: wat het effect doet, in gewone taal. Zo ook de andere EffectDescription_-teksten.</comment>
@@ -248,6 +251,9 @@
   </data>
   <data name="EffectDescription_per-led" xml:space="preserve">
     <value>Geef elke LED in het voorbeeld een eigen kleur.</value>
+  </data>
+  <data name="EffectDescription_screen" xml:space="preserve">
+    <value>De lampen achter je monitor nemen de kleuren van het beeld over.</value>
   </data>
   <data name="CustomEffectDescription" xml:space="preserve">
     <value>Jouw effect: {0} stappen.</value>
@@ -1349,8 +1355,84 @@
     <comment>Link naast "Apparaten in huis" naar Instellingen, waar bij OpenRGB de uitleg staat (OpenRgbExplanation): apparaten toevoegen kan niet in buurmansRgb, dat doet OpenRGB.</comment>
   </data>
   <data name="HowDevicesComeToolTip" xml:space="preserve">
-    <value>Gaat naar Instellingen, waar bij OpenRGB staat hoe het gaat en waar je ook de gesimuleerde apparaten aan of uit zet. In het kort: apparaten toevoegen doet OpenRGB. Zodra het een apparaat ziet, komt dat er hier vanzelf bij, en Verversen laat het opnieuw zoeken.</value>
+    <value>Gaat naar Instellingen, waar bij OpenRGB staat hoe het gaat en waar je ook de gesimuleerde apparaten aan of uit zet. In het kort: apparaten toevoegen doet OpenRGB. Zodra het een apparaat ziet, komt dat er hier vanzelf bij, en Verversen laat het opnieuw zoeken. Een WLED zet je er zelf bij, met WLED toevoegen.</value>
     <comment>Tooltip en hulptekst voor een schermlezer van HowDevicesCome.</comment>
+  </data>
+  <data name="WledAdd" xml:space="preserve">
+    <value>WLED toevoegen</value>
+    <comment>Link naast HowDevicesCome op Apparaten, en de titel van het venster dat hij opent: een WLED-strip op het netwerk erbij zetten met zijn adres. Alleen als de engine WLED kent.</comment>
+  </data>
+  <data name="WledAddToolTip" xml:space="preserve">
+    <value>Zet een WLED-strip op je netwerk erbij, met zijn IP-adres of zijn naam.</value>
+    <comment>Tooltip en hulptekst voor een schermlezer van WledAdd.</comment>
+  </data>
+  <data name="WledAddExplanation" xml:space="preserve">
+    <value>Typ het IP-adres of de naam van je WLED, zoals 192.168.1.50 of wled-bureau.local. Geef hem in je router een vast IP-adres, dan blijft hij te vinden.</value>
+    <comment>Uitleg boven het adresveld in het venster WledAdd.</comment>
+  </data>
+  <data name="WledAddress" xml:space="preserve">
+    <value>Adres</value>
+    <comment>Label en naam voor een schermlezer van het adresveld in het venster WledAdd.</comment>
+  </data>
+  <data name="WledAddButton" xml:space="preserve">
+    <value>Toevoegen</value>
+    <comment>Knop in het venster WledAdd: kijkt of er op het adres een WLED antwoordt en zet hem er dan bij.</comment>
+  </data>
+  <data name="WledAddLooking" xml:space="preserve">
+    <value>Even kijken of daar een WLED zit…</value>
+    <comment>In het venster WledAdd zolang Toevoegen op een antwoord van de WLED wacht, hooguit een paar seconden.</comment>
+  </data>
+  <data name="WledAdded" xml:space="preserve">
+    <value>{0}, {1} – erbij gezet.</value>
+    <comment>In het venster WledAdd als de WLED erbij staat. {0} = de naam die WLED zelf heeft, {1} = het aantal LED's (LedCount of LedCountOne), zoals "WLED-Bureau, 120 LED's – erbij gezet."</comment>
+  </data>
+  <data name="WledAlreadyAdded" xml:space="preserve">
+    <value>{0} stond er al.</value>
+    <comment>In het venster WledAdd als die WLED er al stond, ook onder een ander adres (hetzelfde apparaat). {0} = zijn naam.</comment>
+  </data>
+  <data name="WledInvalidAddress" xml:space="preserve">
+    <value>Dat is geen adres. Typ een IP-adres, zoals 192.168.1.50, of een naam, zoals wled-bureau.local.</value>
+    <comment>In het venster WledAdd bij een adres dat geen IP-adres of hostnaam is.</comment>
+  </data>
+  <data name="WledUnreachable" xml:space="preserve">
+    <value>Op dat adres antwoordt niets. Staat de WLED aan en zit hij op hetzelfde netwerk als deze pc?</value>
+    <comment>In het venster WledAdd als er binnen een paar seconden geen antwoord kwam.</comment>
+  </data>
+  <data name="WledNotWled" xml:space="preserve">
+    <value>Op dat adres antwoordt wel iets, maar het is geen WLED.</value>
+    <comment>In het venster WledAdd als er iets antwoordde dat geen WLED is, zoals een router of printer.</comment>
+  </data>
+  <data name="WledAddFailed" xml:space="preserve">
+    <value>Toevoegen lukte niet. Probeer het nog een keer.</value>
+    <comment>In het venster WledAdd als de engine niet antwoordde of de vraag weigerde.</comment>
+  </data>
+  <data name="WledRemove" xml:space="preserve">
+    <value>Weghalen</value>
+    <comment>Link op de kaart van een WLED op Apparaten: haalt hem uit buurmansRgb; de WLED zelf gaat terug naar zijn eigen effect.</comment>
+  </data>
+  <data name="WledRemoveAccessibleName" xml:space="preserve">
+    <value>{0} weghalen</value>
+    <comment>Naam voor een schermlezer van WledRemove. {0} = de naam van de WLED.</comment>
+  </data>
+  <data name="WledRemoveToolTip" xml:space="preserve">
+    <value>Haalt deze WLED uit de lijst. Hij gaat terug naar zijn eigen effect; met WLED toevoegen zet je hem er weer bij.</value>
+    <comment>Tooltip en hulptekst voor een schermlezer van WledRemove.</comment>
+  </data>
+  <data name="WledGroup" xml:space="preserve">
+    <value>WLED</value>
+    <comment>Kop op Apparaten en in de apparatenkeuze op Kleur boven de WLED's die bereikbaar zijn (niet de gesimuleerde WLED, die staat bij DeviceSource_Simulated).</comment>
+  </data>
+  <data name="WledUnreachableHeader" xml:space="preserve">
+    <value>Niet bereikbaar</value>
+    <comment>Kop op Apparaten boven de grijze kaarten van WLED's die niet antwoorden.</comment>
+  </data>
+  <data name="WledUnreachableDetails" xml:space="preserve">
+    <value>Niet bereikbaar · {0}</value>
+    <comment>Regel op de grijze kaart van een WLED die niet antwoordt. {0} = zijn adres, zoals "192.168.1.50" of "wled-bureau.local". Hij telt niet mee bij Hele huis en staat niet op Kleur; binnen 30 seconden nadat hij weer antwoordt is hij een gewone kaart.</comment>
+  </data>
+  <data name="WledUnreachableToolTip" xml:space="preserve">
+    <value>Deze WLED antwoordt nu niet: hij staat uit of zit niet op het netwerk. Zodra hij weer antwoordt, komt hij vanzelf terug, met zijn kleur.</value>
+    <comment>Tooltip en hulptekst voor een schermlezer van de grijze kaart van een WLED die niet antwoordt.</comment>
   </data>
   <data name="SimulatedDevicesOnlyHint" xml:space="preserve">
     <value>Dit zijn nep-apparaten om buurmansRgb te proberen. Zodra OpenRGB je echte apparaten ziet, komen die er vanzelf voor in de plaats.</value>
@@ -1725,6 +1807,142 @@
   </data>
   <data name="GoToDevicesToolTip" xml:space="preserve">
     <value>Gaat naar Per apparaat, waar je in een apparaat LED's kiest.</value>
+  </data>
+  <data name="ScreenHeader" xml:space="preserve">
+    <value>Welke monitor</value>
+  </data>
+  <data name="ScreenHint" xml:space="preserve">
+    <value>De strip neemt de kleuren aan de rand van deze monitor over.</value>
+  </data>
+  <data name="ScreenMonitorLabel" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="ScreenMonitorMain" xml:space="preserve">
+    <value>Hoofdmonitor</value>
+  </data>
+  <data name="ScreenMonitorMainNamed" xml:space="preserve">
+    <value>Hoofdmonitor ({0})</value>
+    <comment>{0} is de naam van de monitor die nu de hoofdmonitor is.</comment>
+  </data>
+  <data name="ScreenMonitorNumbered" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>{0} = number of "Monitoren herkennen", {1} = name of the monitor</comment>
+  </data>
+  <data name="ScreenShowMonitorNumbers" xml:space="preserve">
+    <value>Monitoren herkennen</value>
+  </data>
+  <data name="ScreenShowMonitorNumbersToolTip" xml:space="preserve">
+    <value>Zet een paar tellen een groot nummer op elke monitor. Hetzelfde nummer staat voor de naam in de lijst.</value>
+  </data>
+  <data name="ScreenMonitorUnknown" xml:space="preserve">
+    <value>Onbekende monitor</value>
+    <comment>Een gekozen monitor die er niet is en waarvan de naam niet bewaard is.</comment>
+  </data>
+  <data name="ScreenMonitorMissing" xml:space="preserve">
+    <value>Monitor '{0}' niet gevonden. De strip blijft zwart tot de monitor terug is.</value>
+    <comment>{0} is de naam van de monitor.</comment>
+  </data>
+  <data name="ScreenLayoutHint" xml:space="preserve">
+    <value>De ring staat om LED 1. Een open rondje is een plek waar de strip geen LED meer voor heeft.</value>
+  </data>
+  <data name="ScreenShowFirstLed" xml:space="preserve">
+    <value>LED 1 laten oplichten</value>
+  </data>
+  <data name="ScreenShowFirstLedToolTip" xml:space="preserve">
+    <value>Laat de eerste LED een paar tellen wit oplichten en loopt daarna de strip langs, zodat je ziet waar hij begint en welke kant hij op gaat.</value>
+  </data>
+  <data name="ScreenLedsAllAssigned" xml:space="preserve">
+    <value>Alle {0} LED's zijn ingedeeld.</value>
+  </data>
+  <data name="ScreenLedsAllAssignedOne" xml:space="preserve">
+    <value>De LED is ingedeeld.</value>
+  </data>
+  <data name="ScreenLedsMissing" xml:space="preserve">
+    <value>Nog {0} LED's niet ingedeeld.</value>
+  </data>
+  <data name="ScreenLedsMissingOne" xml:space="preserve">
+    <value>Nog 1 LED niet ingedeeld.</value>
+  </data>
+  <data name="ScreenLedsSurplus" xml:space="preserve">
+    <value>{0} LED's te veel ingedeeld. De strip heeft er {1}.</value>
+  </data>
+  <data name="ScreenLedsSurplusOne" xml:space="preserve">
+    <value>1 LED te veel ingedeeld. De strip heeft er {1}.</value>
+  </data>
+  <data name="ScreenStartCorner" xml:space="preserve">
+    <value>Waar zit LED 1?</value>
+  </data>
+  <data name="ScreenCornerBottomLeft" xml:space="preserve">
+    <value>Linksonder</value>
+  </data>
+  <data name="ScreenCornerTopLeft" xml:space="preserve">
+    <value>Linksboven</value>
+  </data>
+  <data name="ScreenCornerTopRight" xml:space="preserve">
+    <value>Rechtsboven</value>
+  </data>
+  <data name="ScreenCornerBottomRight" xml:space="preserve">
+    <value>Rechtsonder</value>
+  </data>
+  <data name="ScreenDirection" xml:space="preserve">
+    <value>Welke kant loopt de strip op?</value>
+  </data>
+  <data name="ScreenClockwise" xml:space="preserve">
+    <value>Met de klok mee</value>
+  </data>
+  <data name="ScreenCounterclockwise" xml:space="preserve">
+    <value>Tegen de klok in</value>
+  </data>
+  <data name="ScreenLedsPerSide" xml:space="preserve">
+    <value>LED's per kant</value>
+  </data>
+  <data name="ScreenSideTop" xml:space="preserve">
+    <value>Boven</value>
+  </data>
+  <data name="ScreenSideRight" xml:space="preserve">
+    <value>Rechts</value>
+  </data>
+  <data name="ScreenSideBottom" xml:space="preserve">
+    <value>Onder</value>
+  </data>
+  <data name="ScreenSideLeft" xml:space="preserve">
+    <value>Links</value>
+  </data>
+  <data name="ScreenBottomGap" xml:space="preserve">
+    <value>Gat onderaan</value>
+  </data>
+  <data name="ScreenBottomGapHelp" xml:space="preserve">
+    <value>Zoveel LED's zouden er passen in het gat in het midden van de onderkant, bijvoorbeeld bij de voet.</value>
+  </data>
+  <data name="ScreenLedsAccessibleName" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>{0} is de kant, {1} het aantal, zoals 'Boven: 34 LED's'.</comment>
+  </data>
+  <data name="ScreenLedsDecreaseAccessibleName" xml:space="preserve">
+    <value>{0}: één LED minder</value>
+    <comment>{0} is de kant.</comment>
+  </data>
+  <data name="ScreenLedsIncreaseAccessibleName" xml:space="preserve">
+    <value>{0}: één LED meer</value>
+    <comment>{0} is de kant.</comment>
+  </data>
+  <data name="ScreenSmoothing" xml:space="preserve">
+    <value>Vloeiing</value>
+  </data>
+  <data name="ScreenSmoothingQuick" xml:space="preserve">
+    <value>Vlot</value>
+  </data>
+  <data name="ScreenSmoothingNormal" xml:space="preserve">
+    <value>Normaal</value>
+  </data>
+  <data name="ScreenSmoothingCalm" xml:space="preserve">
+    <value>Rustig</value>
+  </data>
+  <data name="ScreenDepth" xml:space="preserve">
+    <value>Diepte</value>
+  </data>
+  <data name="ScreenDepthHelp" xml:space="preserve">
+    <value>Hoe ver vanaf de rand het beeld meetelt voor de kleur.</value>
   </data>
   <data name="NoColorHeader" xml:space="preserve">
     <value>Geen kleur nodig</value>

@@ -22,6 +22,7 @@ public sealed class EffectColorsTests
     [InlineData(EffectIds.Wave, false)]
     [InlineData(EffectIds.ColorLoop, false)]
     [InlineData(EffectIds.PerLed, false)]
+    [InlineData(EffectIds.Screen, false)]
     [InlineData(null, false)]
     public void Takes_OnlyTheEffectsWithAList(string? effectId, bool takes)
     {

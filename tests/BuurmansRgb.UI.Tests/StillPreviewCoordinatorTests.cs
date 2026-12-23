@@ -149,6 +149,24 @@ public sealed class StillPreviewCoordinatorTests : IDisposable
         Assert.Equal([Blue, Blue], FanColors());
     }
 
+    // The walk over the strip takes up to fifteen seconds, longer than a flash.
+    [Fact]
+    public void ShowFirstLed_WhileStill_HoldsTheImageUntilTheWalkIsOver()
+    {
+        _animations.IsOn = false;
+
+        _stills.ShowFirstLed("fan");
+        _stills.RequestStill();
+        _time.Advance(TimeSpan.FromSeconds(15));
+
+        Assert.Equal(["first-led fan"], Api.Calls);
+        Assert.Equal(0, Api.FrameCalls);
+
+        Api.Frame = Frame(2, Blue);
+        _time.Advance(StillPreviewCoordinator.StillAfterFlash);
+        Assert.Equal([Blue, Blue], FanColors());
+    }
+
     // After a change of the lighting, one more image once the scene fade is surely over.
     [Fact]
     public void RequestStillAfterFade_FetchesAnImageAfterTheFade()

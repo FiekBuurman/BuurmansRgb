@@ -61,6 +61,14 @@ public partial interface IEngineApi
     // GetOtherRgbSoftwareAsync then gives the new list.
     event EventHandler OtherRgbSoftwareChanged;
 
+    // Raised when the WLEDs added on Apparaten changed: one was added or removed, became reachable
+    // or not, or told another name or LED count. GetWledDevicesAsync then gives the new list.
+    event EventHandler WledDevicesChanged;
+
+    // Raised when a monitor was connected or disconnected, or the main monitor became another one.
+    // GetScreenMonitorsAsync then gives the new list.
+    event EventHandler ScreenMonitorsChanged;
+
     Task<IReadOnlyList<DeviceInfo>> GetDevicesAsync(CancellationToken ct = default);
 
     // The effects of the engine itself; the own effects of the user come from GetCustomEffectsAsync.
@@ -117,6 +125,10 @@ public partial interface IEngineApi
     // order again. The other effects keep it for when they switch to such an effect.
     Task SetDirectionAsync(string? deviceId, int? degrees, CancellationToken ct = default);
 
+    // How the LEDs of a WLED lie around the monitor the screen effect follows. Does not switch the
+    // effect; another effect keeps it. Throws for a layout that is not ScreenLayout.IsValid.
+    Task SetScreenLayoutAsync(string deviceId, ScreenLayout layout, CancellationToken ct = default);
+
     // The colors of the color-loop effect, ColorLoop.MinColors to ColorLoop.MaxColors of them,
     // and whether they spread over the LEDs. Does not switch the effect.
     Task SetColorLoopAsync(string? deviceId, IReadOnlyList<RgbColor> colors, bool spread, CancellationToken ct = default);
@@ -172,6 +184,8 @@ public partial interface IEngineApi
     // the engine does not know (any more).
     Task FlashZoneAsync(string deviceId, int zoneIndex, CancellationToken ct = default);
 
+    Task ShowFirstLedAsync(string deviceId, CancellationToken ct = default);
+
     // Counts the LEDs of a resizable zone (an index into the device's zones), so the user can see
     // how many a strip or fan on an addressable header has: the zone gets its longest length for a
     // while and its LEDs burn one more at a time, from LED 1 on, ledsPerSecond a second (1 to
@@ -223,6 +237,30 @@ public partial interface IEngineApi
     // ("dismissedOtherRgbSoftware"), and only taking it out there shows it again.
     // OtherRgbSoftwareChanged follows. Throws for an id the engine does not know.
     Task DismissOtherRgbSoftwareAsync(string id, CancellationToken ct = default);
+
+    // The WLEDs the user added on Apparaten, in the order they were added, reachable or not: only a
+    // reachable one is in GetDevicesAsync, as a device with DeviceInfo.IsWled. The engine asks each
+    // for /json/info every 2 minutes, and one that does not answer every 30 seconds. An engine
+    // before WLED answers a call of this or the three calls below with an error that
+    // EngineRpc.IsUnknownToEngine recognizes.
+    Task<IReadOnlyList<WledDeviceInfo>> GetWledDevicesAsync(CancellationToken ct = default);
+
+    // Asks the address, an IP address or host name such as wled-bureau.local, for /json/info
+    // without adding it: Found with the name and LED count of the WLED, or why not.
+    Task<WledProbeResult> TryWledAsync(string address, CancellationToken ct = default);
+
+    // Adds the address once a WLED answers there, kept in settings.json ("wledDevices"); it then
+    // comes in GetDevicesAsync. Nothing is added when no WLED answers. WledDevicesChanged and
+    // DevicesChanged follow.
+    Task<WledProbeResult> AddWledAsync(string address, CancellationToken ct = default);
+
+    // Removes the WLED by its device id or by the address it was added by; its colors stop at once,
+    // so it goes back to its own program. Nothing for one the engine does not know (any more).
+    Task RemoveWledAsync(string idOrHost, CancellationToken ct = default);
+
+    // The monitors the screen effect can follow, connected now. A layout may name one that is not in
+    // the list; its device is then black until the monitor is back.
+    Task<IReadOnlyList<ScreenMonitor>> GetScreenMonitorsAsync(CancellationToken ct = default);
 
     // "Instellingen bewaren…": a zip with settings.json, profiles.json and effects.json as the
     // engine has them now (SettingsBackup), a change of the last moment that still waited written

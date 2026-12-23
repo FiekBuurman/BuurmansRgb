@@ -23,6 +23,9 @@ public enum ColorCardContent
     // Chosen LEDs, with any effect: which they are, Verloop vullen, Selectie opheffen and the mixing panel.
     Leds,
 
+    // Scherm on a WLED: which monitor it follows, no mixing panel.
+    Screen,
+
     // Regenboog, which makes its own colors: one sentence, no mixing panel.
     NoColor,
 }

@@ -14,7 +14,7 @@ internal static class LedRing
 
     // A few rings share a page, such as the preview and the strip board of Kleur, or the cards and
     // the strip of Hele huis, each with its own brush; a contrast theme brings new ones.
-    private const int CachedPens = 4;
+    private const int CachedPens = 6;
 
     // The pens of the last few brushes: the LEDs share the brushes of the theme, so a pen is made
     // once and again only when a brush changes, such as with a contrast theme, not on every frame,

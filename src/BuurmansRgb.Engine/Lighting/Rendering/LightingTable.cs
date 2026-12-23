@@ -6,7 +6,7 @@ namespace BuurmansRgb.Engine.Lighting;
 // the lighting is applied or first changed, everything counts as the default and IsSet is false.
 // Rejects a brightness outside 0 to 1, a speed outside EffectSpeed, a direction outside
 // EffectDirection, a color loop or own colors of an effect that do not fit (ColorLoop.IsValid,
-// EffectColors.IsValid) and an unknown effect with ArgumentException, before it changes anything;
+// EffectColors.IsValid), a screen layout outside its ranges (ScreenLayout.IsValid) and an unknown effect with ArgumentException, before it changes anything;
 // the id of an own effect passes here, and LightingController checks that the effect exists. Not
 // thread-safe: LightingController uses it under its lock.
 internal sealed class LightingTable
@@ -97,6 +97,11 @@ internal sealed class LightingTable
         {
             throw new ArgumentException(
                 $"Only {EffectsWithColorList} have colors of their own, {EffectColors.MinColors} to {EffectColors.MaxColors} of them.", "colors");
+        }
+
+        if (lighting.Screen is { IsValid: false })
+        {
+            throw new ArgumentException("The screen layout has a value outside its range.", "layout");
         }
 
         EffectCatalog.ThrowIfUnknown(lighting.EffectId);

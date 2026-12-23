@@ -13,8 +13,8 @@ namespace BuurmansRgb.Engine.Lighting;
 // stopping the engine, end a fade at once.
 //
 // The parts live in partial files: the devices (.Devices), the pause (.Pause), the options
-// (.Options), a flash (.Flash), a count of LEDs (.Count) and a fade (.Fade); this one has the
-// state, the lighting and the render. All of them share the one lock.
+// (.Options), a flash (.Flash), a count of LEDs (.Count), a fade (.Fade) and the screen effect
+// (.Screen); this one has the state, the lighting and the render. All of them share the one lock.
 internal sealed partial class LightingController : ILightingStateSource, IDeviceSource, IZoneCountTarget, ICustomEffectSink, IDisposable
 {
     // What a device that is switched off shows: black, and static, so it needs no frames.
@@ -34,9 +34,11 @@ internal sealed partial class LightingController : ILightingStateSource, IDevice
     private long _sequence;
 
     // Effects run on the time of timeProvider, counted from the moment the controller was made.
-    public LightingController(IReadOnlyList<IDeviceProvider> providers, TimeProvider? timeProvider = null)
+    public LightingController(IReadOnlyList<IDeviceProvider> providers, TimeProvider? timeProvider = null, IScreenFrameSource? screenFrames = null)
     {
         _providers = providers;
+        _screenFrames = screenFrames;
+        _screenEffects = screenFrames is null ? null : new ScreenEffects(screenFrames);
         _time = timeProvider ?? TimeProvider.System;
         _epoch = _time.GetTimestamp();
         _animation = new AnimationLoop(_time, FramePeriodLocked, RenderAnimationFrame);
@@ -365,6 +367,7 @@ internal sealed partial class LightingController : ILightingStateSource, IDevice
             StopCountLocked();
             _disposed = true;
             _animation.Dispose();
+            FollowScreensLocked();
         }
 
         foreach (var (provider, handler) in _devicesChangedHandlers)
@@ -387,8 +390,9 @@ internal sealed partial class LightingController : ILightingStateSource, IDevice
         {
             var lighting = _lighting.Get(output.Device.Id);
             var effect = lighting.On ? EffectLocked(lighting, output.Device) : Off;
-            var zonesAlike = lighting.EffectId != EffectIds.PerLed && _zonesAlike.Contains(output.Device.Id);
-            output.Show(effect, lighting.Brightness, lighting.Speed, zonesAlike, lighting.Direction);
+            var zonesAlike = lighting.EffectId is not (EffectIds.PerLed or EffectIds.Screen) && _zonesAlike.Contains(output.Device.Id);
+            var speed = lighting.EffectId == EffectIds.Screen ? EffectSpeed.Default : lighting.Speed;
+            output.Show(effect, lighting.Brightness, speed, zonesAlike, lighting.Direction);
 
             // Off is off: black without the layer too.
             output.ShowOverlay(lighting.On ? _overlays.For(output.Device.Id) : []);
@@ -442,6 +446,8 @@ internal sealed partial class LightingController : ILightingStateSource, IDevice
         {
             _animation.Stop();
         }
+
+        FollowScreensLocked();
     }
 
     // With read, returns the lighting as it is once state is on.
@@ -463,6 +469,11 @@ internal sealed partial class LightingController : ILightingStateSource, IDevice
         if (CustomEffects.IsCustom(lighting.EffectId))
         {
             return _customEffects.EffectOf(lighting);
+        }
+
+        if (lighting.EffectId == EffectIds.Screen)
+        {
+            return ScreenEffectLocked(lighting, device);
         }
 
         return EffectCatalog.Create(lighting.EffectId, lighting.Color, _ledColors.For(device), lighting.Loop, EffectCatalog.SeedOf(device.Id), lighting.EffectColors);

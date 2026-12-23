@@ -76,6 +76,11 @@ public sealed class TextScaleViewTests
             Check(AppPage.Color, "strip, regenboog", () => viewModel.SelectedEffect = Effect(viewModel, EffectIds.Rainbow));
             Check(AppPage.Color, "strip, per LED", () => viewModel.SelectedEffect = Effect(viewModel, EffectIds.PerLed));
             Check(AppPage.Color, "strip, eigen effect", () => viewModel.SelectedEffect = Effect(viewModel, TestEffects.Disco.Id));
+            Check(AppPage.Color, "WLED, scherm", () =>
+            {
+                viewModel.SelectedDevice = viewModel.Devices.Single(device => device.DeviceId == "wled");
+                viewModel.SelectedEffect = Effect(viewModel, EffectIds.Screen);
+            });
             Check(AppPage.Color, "Bewaar als scène", () =>
             {
                 viewModel.Profiles.StartNewCommand.Execute(null);
@@ -263,8 +268,9 @@ public sealed class TextScaleViewTests
             TestDevices.Create("ram", "Corsair Vengeance RGB PRO", DeviceType.Ram, 10),
             Board,
             TestDevices.Create("fan", "Fan", DeviceType.Fan, 12),
+            TestDevices.Create("wled", "WLED-Bureau", DeviceType.LedStrip, 120) with { IsWled = true },
         ];
-        api.Effects = [EffectIds.Static, EffectIds.Breathing, EffectIds.Rainbow, EffectIds.ColorLoop, EffectIds.Comet, EffectIds.PerLed];
+        api.Effects = [EffectIds.Static, EffectIds.Breathing, EffectIds.Rainbow, EffectIds.ColorLoop, EffectIds.Comet, EffectIds.PerLed, EffectIds.Screen];
         api.CustomEffects = [TestEffects.Disco];
         api.Profiles.AddRange(["Klusmodus", "Filmavond"]);
         api.ProfileAutomations["Klusmodus"] = new SceneAutomation(new TimeOnly(7, 30));
