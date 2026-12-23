@@ -1832,6 +1832,108 @@
     <value>Monitor '{0}' niet gevonden. De strip blijft zwart tot de monitor terug is.</value>
     <comment>{0} is de naam van de monitor.</comment>
   </data>
+  <data name="ScreenLayoutHint" xml:space="preserve">
+    <value>De witte ring staat om LED 1. Een open rondje is een plek waar de strip geen LED meer voor heeft.</value>
+  </data>
+  <data name="ScreenShowFirstLed" xml:space="preserve">
+    <value>LED 1 laten oplichten</value>
+  </data>
+  <data name="ScreenShowFirstLedToolTip" xml:space="preserve">
+    <value>Laat de eerste LED een paar tellen wit oplichten en loopt daarna de strip langs, zodat je ziet waar hij begint en welke kant hij op gaat.</value>
+  </data>
+  <data name="ScreenLedsAllAssigned" xml:space="preserve">
+    <value>Alle {0} LED's zijn ingedeeld.</value>
+  </data>
+  <data name="ScreenLedsAllAssignedOne" xml:space="preserve">
+    <value>De LED is ingedeeld.</value>
+  </data>
+  <data name="ScreenLedsMissing" xml:space="preserve">
+    <value>Nog {0} LED's niet ingedeeld.</value>
+  </data>
+  <data name="ScreenLedsMissingOne" xml:space="preserve">
+    <value>Nog 1 LED niet ingedeeld.</value>
+  </data>
+  <data name="ScreenLedsSurplus" xml:space="preserve">
+    <value>{0} LED's te veel ingedeeld. De strip heeft er {1}.</value>
+  </data>
+  <data name="ScreenLedsSurplusOne" xml:space="preserve">
+    <value>1 LED te veel ingedeeld. De strip heeft er {1}.</value>
+  </data>
+  <data name="ScreenStartCorner" xml:space="preserve">
+    <value>Waar zit LED 1?</value>
+  </data>
+  <data name="ScreenCornerBottomLeft" xml:space="preserve">
+    <value>Linksonder</value>
+  </data>
+  <data name="ScreenCornerTopLeft" xml:space="preserve">
+    <value>Linksboven</value>
+  </data>
+  <data name="ScreenCornerTopRight" xml:space="preserve">
+    <value>Rechtsboven</value>
+  </data>
+  <data name="ScreenCornerBottomRight" xml:space="preserve">
+    <value>Rechtsonder</value>
+  </data>
+  <data name="ScreenDirection" xml:space="preserve">
+    <value>Welke kant loopt de strip op?</value>
+  </data>
+  <data name="ScreenClockwise" xml:space="preserve">
+    <value>Met de klok mee</value>
+  </data>
+  <data name="ScreenCounterclockwise" xml:space="preserve">
+    <value>Tegen de klok in</value>
+  </data>
+  <data name="ScreenLedsPerSide" xml:space="preserve">
+    <value>LED's per kant</value>
+  </data>
+  <data name="ScreenSideTop" xml:space="preserve">
+    <value>Boven</value>
+  </data>
+  <data name="ScreenSideRight" xml:space="preserve">
+    <value>Rechts</value>
+  </data>
+  <data name="ScreenSideBottom" xml:space="preserve">
+    <value>Onder</value>
+  </data>
+  <data name="ScreenSideLeft" xml:space="preserve">
+    <value>Links</value>
+  </data>
+  <data name="ScreenBottomGap" xml:space="preserve">
+    <value>Gat onderaan</value>
+  </data>
+  <data name="ScreenBottomGapHelp" xml:space="preserve">
+    <value>Zoveel LED's zouden er passen in het gat in het midden van de onderkant, bijvoorbeeld bij de voet.</value>
+  </data>
+  <data name="ScreenLedsAccessibleName" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>{0} is de kant, {1} het aantal, zoals 'Boven: 34 LED's'.</comment>
+  </data>
+  <data name="ScreenLedsDecreaseAccessibleName" xml:space="preserve">
+    <value>{0}: één LED minder</value>
+    <comment>{0} is de kant.</comment>
+  </data>
+  <data name="ScreenLedsIncreaseAccessibleName" xml:space="preserve">
+    <value>{0}: één LED meer</value>
+    <comment>{0} is de kant.</comment>
+  </data>
+  <data name="ScreenSmoothing" xml:space="preserve">
+    <value>Vloeiing</value>
+  </data>
+  <data name="ScreenSmoothingQuick" xml:space="preserve">
+    <value>Vlot</value>
+  </data>
+  <data name="ScreenSmoothingNormal" xml:space="preserve">
+    <value>Normaal</value>
+  </data>
+  <data name="ScreenSmoothingCalm" xml:space="preserve">
+    <value>Rustig</value>
+  </data>
+  <data name="ScreenDepth" xml:space="preserve">
+    <value>Diepte</value>
+  </data>
+  <data name="ScreenDepthHelp" xml:space="preserve">
+    <value>Hoe ver vanaf de rand het beeld meetelt voor de kleur.</value>
+  </data>
   <data name="NoColorHeader" xml:space="preserve">
     <value>Geen kleur nodig</value>
   </data>

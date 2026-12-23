@@ -118,6 +118,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Wled = new WledDevicesViewModel(_session, wledDialogs);
         Screen = new ScreenViewModel(_session);
         Screen.LayoutChanged += (_, layout) => SendScreenLayout(layout);
+        Screen.Editor.FirstLedRequested += (_, _) => ShowFirstLed();
         _time = time ?? TimeProvider.System;
         // The coordinator asks for the preview, the stills and the LED edit only when the user acts,
         // so after they are made here.
@@ -761,6 +762,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private bool ShowsScreenEffect => SelectedDevice is { IsWled: true };
 
+    private int SelectedLedCount => _devices.FirstOrDefault(device => device.Id == SelectedDevice?.DeviceId)?.LedCount ?? 0;
+
     private void ShowEffectTiles() =>
         EffectTiles.Show([.. Effects.Where(effect => effect.Id != EffectIds.Screen || ShowsScreenEffect)], SelectedEffect);
 
@@ -878,6 +881,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             SelectedDevice = Devices.FirstOrDefault(item => item.DeviceId == selectedId) ?? Devices[0];
         });
+
+        // Here too, as the lighting that comes after it is dropped when the user changes something meanwhile.
+        Screen.Editor.ShowLedCount(SelectedLedCount);
         Lamps.ShowDevices(Devices);
         Profiles.SceneDevices.ShowDevices(Devices);
         OnPropertyChanged(nameof(SelectedLamp));
@@ -975,7 +981,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Speed = Math.Round(lighting.Speed * 100.0);
             Direction = lighting.Direction ?? 0;
             HasDirection = lighting.Direction is not null;
-            Screen.Show(lighting.Screen ?? ScreenLayout.Default);
+            Screen.Show(lighting.Screen ?? ScreenLayout.Default, SelectedLedCount);
             // Also when the effect stayed the same, as its colors may not have.
             ShowEffectColors(selectFirst: false);
         });
@@ -1003,6 +1009,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void SendScreenLayout(ScreenLayout layout) =>
         Send(ScreenCall, (api, deviceId) => deviceId is null ? Task.CompletedTask : api.SetScreenLayoutAsync(deviceId, layout));
+
+    private void ShowFirstLed()
+    {
+        if (SelectedDevice?.DeviceId is { } deviceId)
+        {
+            _stills.ShowFirstLed(deviceId);
+        }
+    }
 
     // The picker colors, in this order: the selected LEDs, the selected color of the loop or of the
     // list of the effect, the selected step of an own effect, or the device (with "Hele huis" every
@@ -1317,6 +1331,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         EffectsPause.Show(pause);
         Preview.ShowPause(pause);
+        Screen.Editor.CanShowFirstLed = Preview.CanFlash;
     }
 
     // At each LED of a count, so at most a few times a second.
@@ -1397,6 +1412,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         WholeHouseTimes.Clear();
         DeviceRescan.Clear();
         Preview.ShowPause(PauseReasons.None);
+        Screen.Editor.CanShowFirstLed = Preview.CanFlash;
 
         // The engine ends the count of a connection that went.
         Preview.ForgetZoneCount();

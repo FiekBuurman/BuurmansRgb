@@ -18,8 +18,6 @@ public sealed partial class ScreenViewModel : ObservableObject
     private readonly EngineSession _session;
     private readonly ReentrancyGuard _syncing = new();
 
-    private ScreenLayout _layout = ScreenLayout.Default;
-
     // Null until the engine told them, so no monitor is called missing before.
     private IReadOnlyList<ScreenMonitor>? _connected;
 
@@ -29,10 +27,15 @@ public sealed partial class ScreenViewModel : ObservableObject
     internal ScreenViewModel(EngineSession session)
     {
         _session = session;
+        Editor = new ScreenLayoutEditorViewModel();
+        Editor.LayoutChanged += (_, layout) => LayoutChanged?.Invoke(this, layout);
         ShowMonitors();
     }
 
     public event EventHandler<ScreenLayout>? LayoutChanged;
+
+    // Holds the layout, of which the monitor chosen here is a part.
+    public ScreenLayoutEditorViewModel Editor { get; }
 
     public ObservableCollection<MonitorOption> Monitors { get; } = [];
 
@@ -44,6 +47,8 @@ public sealed partial class ScreenViewModel : ObservableObject
     public partial string? MissingMonitorText { get; private set; }
 
     public bool HasMissingMonitor => MissingMonitorText is not null;
+
+    private ScreenLayout Layout => Editor.Layout;
 
     internal async Task LoadAsync(IEngineApi api)
     {
@@ -78,21 +83,20 @@ public sealed partial class ScreenViewModel : ObservableObject
         ShowConnected(null);
     }
 
-    internal void Show(ScreenLayout layout)
+    internal void Show(ScreenLayout layout, int ledCount)
     {
-        _layout = layout;
+        Editor.Show(layout, ledCount);
         ShowMonitors();
     }
 
     partial void OnSelectedMonitorChanged(MonitorOption? value)
     {
-        if (_syncing.IsActive || value is null || value.Id == _layout.MonitorId)
+        if (_syncing.IsActive || value is null || value.Id == Layout.MonitorId)
         {
             return;
         }
 
-        _layout = _layout with { MonitorId = value.Id, MonitorName = value.Name };
-        LayoutChanged?.Invoke(this, _layout);
+        Editor.Change(Layout with { MonitorId = value.Id, MonitorName = value.Name });
         ShowMissingMonitor();
     }
 
@@ -117,7 +121,7 @@ public sealed partial class ScreenViewModel : ObservableObject
                 }
             }
 
-            SelectedMonitor = Monitors.First(option => option.Id == _layout.MonitorId);
+            SelectedMonitor = Monitors.First(option => option.Id == Layout.MonitorId);
         });
         ShowMissingMonitor();
     }
@@ -132,9 +136,9 @@ public sealed partial class ScreenViewModel : ObservableObject
             new(ScreenMonitor.MainId, null, main is null ? Strings.ScreenMonitorMain : UiText.Format(Strings.ScreenMonitorMainNamed, main.Name)),
             .. connected.Select(monitor => new MonitorOption(monitor.Id, monitor.Name, monitor.Name)),
         ];
-        if (!options.Exists(option => option.Id == _layout.MonitorId))
+        if (!options.Exists(option => option.Id == Layout.MonitorId))
         {
-            options.Add(new MonitorOption(_layout.MonitorId, _layout.MonitorName, _layout.MonitorName ?? Strings.ScreenMonitorUnknown));
+            options.Add(new MonitorOption(Layout.MonitorId, Layout.MonitorName, Layout.MonitorName ?? Strings.ScreenMonitorUnknown));
         }
 
         return options;
@@ -143,8 +147,8 @@ public sealed partial class ScreenViewModel : ObservableObject
     private void ShowMissingMonitor()
     {
         var isMissing = _connected is not null
-            && _layout.MonitorId != ScreenMonitor.MainId
-            && !_connected.Any(monitor => monitor.Id == _layout.MonitorId);
-        MissingMonitorText = isMissing ? UiText.Format(Strings.ScreenMonitorMissing, _layout.MonitorName ?? Strings.ScreenMonitorUnknown) : null;
+            && Layout.MonitorId != ScreenMonitor.MainId
+            && !_connected.Any(monitor => monitor.Id == Layout.MonitorId);
+        MissingMonitorText = isMissing ? UiText.Format(Strings.ScreenMonitorMissing, Layout.MonitorName ?? Strings.ScreenMonitorUnknown) : null;
     }
 }
