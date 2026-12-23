@@ -60,18 +60,21 @@ public sealed class LedEditCoordinatorTests
     }
 
     // A second click while the stored colors are on their way waits for the same colors, and makes
-    // a range from the LED the first one chose.
+    // a range from the LED the first one chose. As in the app, both wait on the UI thread, so they
+    // go on in the order of the clicks.
     [Fact]
-    public async Task ClickLed_TwiceBeforeTheColorsCame_FetchesThemOnce()
+    public void ClickLed_TwiceBeforeTheColorsCame_FetchesThemOnce()
     {
+        using var ui = QueuedSynchronizationContext.Install();
         var gate = new TaskCompletionSource();
         Api.LedColorsGate = gate.Task;
 
         Preview("strip").ClickLed(0);
         Preview("strip").ClickLed(2, extend: true);
         gate.SetResult();
+        ui.RunPending();
 
-        await Eventually.TrueAsync(() => _editor.Selection == new LedSelection("strip", "LED strip", 0, 2));
+        Assert.Equal(new LedSelection("strip", "LED strip", 0, 2), _editor.Selection);
         Assert.Equal(1, Api.LedColorsCalls);
     }
 
