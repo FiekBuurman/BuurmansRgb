@@ -92,9 +92,14 @@
             </WrapPanel>
         </views:ChoiceGroup>
 
-        <views:ValueSlider x:Name="DepthSlider" Margin="0,14,0,0" MaxWidth="480" HorizontalAlignment="Stretch" Label="{x:Static res:Strings.ScreenDepth}"
-                           ValueText="{Binding Depth, StringFormat={}{0:0}%}" HelpText="{x:Static res:Strings.ScreenDepthHelp}"
-                           Minimum="{x:Static vm:ScreenLayoutEditorViewModel.MinDepth}" Maximum="{x:Static vm:ScreenLayoutEditorViewModel.MaxDepth}"
-                           Value="{Binding Depth}" SmallChange="1" LargeChange="5" TickFrequency="1" />
+        <Grid Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition MaxWidth="480" />
+            </Grid.ColumnDefinitions>
+            <views:ValueSlider x:Name="DepthSlider" Label="{x:Static res:Strings.ScreenDepth}"
+                               ValueText="{Binding Depth, StringFormat={}{0:0}%}" HelpText="{x:Static res:Strings.ScreenDepthHelp}"
+                               Minimum="{x:Static vm:ScreenLayoutEditorViewModel.MinDepth}" Maximum="{x:Static vm:ScreenLayoutEditorViewModel.MaxDepth}"
+                               Value="{Binding Depth}" SmallChange="1" LargeChange="5" TickFrequency="1" />
+        </Grid>
     </StackPanel>
 </StackPanel>
