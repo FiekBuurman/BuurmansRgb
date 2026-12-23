@@ -33,6 +33,13 @@ public sealed class ScreenSyncEffect : IEffect
         _shown = new Vector3[ledCount];
     }
 
+    public ScreenSyncEffect(IScreenFrameSource source, ScreenLayout layout, ScreenSyncEffect previous)
+        : this(source, layout, previous._shown.Length)
+    {
+        previous._targets.CopyTo(_targets, 0);
+        previous._shown.CopyTo(_shown, 0);
+    }
+
     public bool IsAnimated => true;
 
     public void Render(Span<RgbColor> leds, TimeSpan time)
