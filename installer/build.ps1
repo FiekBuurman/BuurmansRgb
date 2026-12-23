@@ -1,6 +1,6 @@
 ﻿<#
 Builds artifacts\installer\out\BuurmansRgb-setup.exe:
-  1. publishes the engine and the settings app self-contained (no .NET runtime needed),
+  1. publishes the engine, its capture process and the settings app self-contained (no .NET runtime needed),
   2. fetches the OpenRGB MSI and the PawnIO setup, and checks their SHA-256,
   3. fetches the Inno Setup compiler from NuGet when -Iscc is not given,
   4. compiles BuurmansRgb.iss,
@@ -83,7 +83,7 @@ function Invoke-Native([string]$FilePath, [string[]]$Arguments) {
 New-Item -ItemType Directory -Force $depsDir, $toolsDir | Out-Null
 
 Remove-Item $appDir -Recurse -Force -ErrorAction SilentlyContinue
-foreach ($project in 'BuurmansRgb.Engine', 'BuurmansRgb.UI') {
+foreach ($project in 'BuurmansRgb.Engine', 'BuurmansRgb.Capture', 'BuurmansRgb.UI') {
     Invoke-Native dotnet @('publish', (Join-Path $root "src\$project"), '-c', 'Release', '-r', 'win-x64', '--self-contained', '-o', $appDir, "-p:Version=$Version")
 }
 
