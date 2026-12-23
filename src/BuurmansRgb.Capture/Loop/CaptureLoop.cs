@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using BuurmansRgb.Capture.Interop;
+using BuurmansRgb.Capture.Logging;
 using BuurmansRgb.Core;
 
 namespace BuurmansRgb.Capture.Loop;
@@ -17,10 +18,16 @@ internal sealed class CaptureLoop : IDisposable
     private volatile int _framesPerSecond;
 
     // publish and onFailed are called on the capture thread.
-    public CaptureLoop(IMonitorCapture capture, int framesPerSecond, Action<ScreenFrame> publish, Action<Exception> onFailed, TimeSpan? stopTimeout = null)
+    public CaptureLoop(
+        IMonitorCapture capture,
+        MonitorLog log,
+        int framesPerSecond,
+        Action<ScreenFrame> publish,
+        Action<Exception> onFailed,
+        TimeSpan? stopTimeout = null)
     {
         _capture = capture;
-        _session = new CaptureSession(capture, publish);
+        _session = new CaptureSession(capture, log, publish);
         _onFailed = onFailed;
         _stopTimeout = stopTimeout ?? DefaultStopTimeout;
         _framesPerSecond = framesPerSecond;

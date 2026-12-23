@@ -1,4 +1,5 @@
 using BuurmansRgb.Capture;
+using BuurmansRgb.Capture.Logging;
 using BuurmansRgb.Capture.Loop;
 using BuurmansRgb.Core;
 using BuurmansRgb.Tests;
@@ -20,8 +21,9 @@ public sealed class ChangedMonitorNumberTests
     {
         _displays.Place(Left, adapter: 0, number: 1, TestColors.Red);
         _displays.Place(Right, adapter: 0, number: 2, TestColors.Blue);
-        _leftSession = new CaptureSession(_displays.Open(Left), frame => _leftColor = frame.Pixels[0]);
-        _rightSession = new CaptureSession(_displays.Open(Right), frame => _rightColor = frame.Pixels[0]);
+        var log = new MonitorLog(0, _ => { }, TimeProvider.System);
+        _leftSession = new CaptureSession(_displays.Open(Left), log, frame => _leftColor = frame.Pixels[0]);
+        _rightSession = new CaptureSession(_displays.Open(Right), log, frame => _rightColor = frame.Pixels[0]);
     }
 
     [Theory]

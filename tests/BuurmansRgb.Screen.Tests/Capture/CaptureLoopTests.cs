@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using BuurmansRgb.Capture;
+using BuurmansRgb.Capture.Logging;
 using BuurmansRgb.Capture.Loop;
 using BuurmansRgb.Capture.Recovery;
 using BuurmansRgb.Tests;
@@ -12,6 +13,7 @@ public sealed class CaptureLoopTests
     private static readonly long Interval = Stopwatch.Frequency / 10;
 
     private readonly FakeMonitorCapture _capture = new();
+    private readonly MonitorLog _log = new(0, _ => { }, TimeProvider.System);
 
     [Fact]
     public void GetNextRound_WhenRoundWasOnTime_KeepsTheRhythm()
@@ -46,7 +48,7 @@ public sealed class CaptureLoopTests
     {
         var failure = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         _capture.ThenThrows(new InvalidOperationException("broken"));
-        using var loop = new CaptureLoop(_capture, FramesPerSecond, _ => { }, failure.SetResult);
+        using var loop = new CaptureLoop(_capture, _log, FramesPerSecond, _ => { }, failure.SetResult);
 
         loop.Start();
 
@@ -59,7 +61,7 @@ public sealed class CaptureLoopTests
     public async Task Dispose_WhenWaitingToRecover_StopsAtOnce()
     {
         _capture.ThenFails(CaptureStep.OpenDuplication, FakeMonitorCapture.AccessDenied);
-        var loop = new CaptureLoop(_capture, FramesPerSecond, _ => { }, _ => { });
+        var loop = new CaptureLoop(_capture, _log, FramesPerSecond, _ => { }, _ => { });
         loop.Start();
         await Eventually.TrueAsync(() => _capture.Calls.Contains("Close"));
         var startedAt = Stopwatch.GetTimestamp();
@@ -76,7 +78,7 @@ public sealed class CaptureLoopTests
         using var release = new ManualResetEvent(false);
         _capture.ThenHangs(release);
         var stopTimeout = TimeSpan.FromMilliseconds(300);
-        var loop = new CaptureLoop(_capture, FramesPerSecond, _ => { }, _ => { }, stopTimeout);
+        var loop = new CaptureLoop(_capture, _log, FramesPerSecond, _ => { }, _ => { }, stopTimeout);
         loop.Start();
         await Eventually.TrueAsync(() => !_capture.Calls.IsEmpty);
         var startedAt = Stopwatch.GetTimestamp();

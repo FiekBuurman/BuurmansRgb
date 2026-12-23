@@ -1,4 +1,5 @@
 using BuurmansRgb.Capture;
+using BuurmansRgb.Capture.Logging;
 using BuurmansRgb.Capture.Loop;
 using BuurmansRgb.Capture.Recovery;
 using BuurmansRgb.Core;
@@ -14,7 +15,8 @@ public sealed class CaptureSessionTests
 
     public CaptureSessionTests()
     {
-        _session = new CaptureSession(_capture, frame => _published.Add(frame.Pixels[0]));
+        var log = new MonitorLog(0, _ => { }, TimeProvider.System);
+        _session = new CaptureSession(_capture, log, frame => _published.Add(frame.Pixels[0]));
     }
 
     [Fact]

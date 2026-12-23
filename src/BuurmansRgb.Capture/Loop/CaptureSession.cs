@@ -1,10 +1,11 @@
+using BuurmansRgb.Capture.Logging;
 using BuurmansRgb.Capture.Recovery;
 using BuurmansRgb.Core;
 
 namespace BuurmansRgb.Capture.Loop;
 
 // What the capture of one monitor does in one round, without the waiting in between.
-internal sealed class CaptureSession(IMonitorCapture capture, Action<ScreenFrame> publish)
+internal sealed class CaptureSession(IMonitorCapture capture, MonitorLog log, Action<ScreenFrame> publish)
 {
     private static readonly TimeSpan AcquireTimeout = TimeSpan.FromMilliseconds(250);
 
@@ -23,6 +24,7 @@ internal sealed class CaptureSession(IMonitorCapture capture, Action<ScreenFrame
         if (status == CaptureStatus.NewFrame)
         {
             _failedAttempts = 0;
+            log.OnImage(capture.LastMethod);
             publish(_frame);
         }
 
@@ -31,6 +33,7 @@ internal sealed class CaptureSession(IMonitorCapture capture, Action<ScreenFrame
 
     private TimeSpan Recover()
     {
+        log.OnFailed(capture.LastFailure);
         var delay = RecoveryPolicy.GetDelay(capture.LastFailure, _failedAttempts);
         _failedAttempts++;
 

@@ -9,6 +9,7 @@ namespace BuurmansRgb.Screen.Tests.Capture;
 public sealed class CaptureHostTests
 {
     private readonly ConcurrentDictionary<string, FakeMonitorCapture> _captures = new();
+    private readonly ConcurrentQueue<string> _lines = new();
     private readonly MemoryStream _output = new();
 
     [Fact]
@@ -60,7 +61,7 @@ public sealed class CaptureHostTests
 
     private CaptureHost CreateHost(string input, Action<FakeMonitorCapture>? prepare = null)
     {
-        return new CaptureHost(new StringReader(input), _output, Open, exception => Assert.Fail(exception.Message));
+        return new CaptureHost(new StringReader(input), _output, _lines.Enqueue, Open, exception => Assert.Fail(exception.Message));
 
         FakeMonitorCapture Open(string monitor)
         {

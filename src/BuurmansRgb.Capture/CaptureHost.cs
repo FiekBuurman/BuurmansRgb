@@ -1,10 +1,16 @@
+using BuurmansRgb.Capture.Logging;
 using BuurmansRgb.Capture.Loop;
 using BuurmansRgb.Screen.Protocol;
 
 namespace BuurmansRgb.Capture;
 
 // Does what the engine asks over the input, until the engine closes it or is gone.
-internal sealed class CaptureHost(TextReader input, Stream output, Func<string, IMonitorCapture> openMonitor, Action<Exception> onFailed) : IDisposable
+internal sealed class CaptureHost(
+    TextReader input,
+    Stream output,
+    Action<string> writeLog,
+    Func<string, IMonitorCapture> openMonitor,
+    Action<Exception> onFailed) : IDisposable
 {
     private readonly FrameWriter _writer = new(output);
     private readonly Dictionary<byte, FollowedMonitor> _monitors = [];
@@ -16,6 +22,7 @@ internal sealed class CaptureHost(TextReader input, Stream output, Func<string, 
         {
             if (!FollowCommand.TryParse(line, out var command))
             {
+                writeLog("The capture process got a command it does not know.");
                 return false;
             }
 
@@ -54,7 +61,8 @@ internal sealed class CaptureHost(TextReader input, Stream output, Func<string, 
                 continue;
             }
 
-            var loop = new CaptureLoop(openMonitor(devicePath), command.FramesPerSecond, frame => _writer.Write(slot, frame), onFailed);
+            var log = new MonitorLog(slot, writeLog, TimeProvider.System);
+            var loop = new CaptureLoop(openMonitor(devicePath), log, command.FramesPerSecond, frame => _writer.Write(slot, frame), onFailed);
             _monitors.Add(slot, new FollowedMonitor(devicePath, loop));
             loop.Start();
         }

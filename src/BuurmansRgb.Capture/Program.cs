@@ -9,14 +9,17 @@ internal static class Program
     {
         using var input = new StreamReader(Console.OpenStandardInput());
         using var output = Console.OpenStandardOutput();
-        using var host = new CaptureHost(input, output, monitor => new MonitorCapture(monitor), ExitAfterFailure);
+        using var host = new CaptureHost(input, output, WriteLog, monitor => new MonitorCapture(monitor), ExitAfterFailure);
         return host.Run() ? 0 : FailedExitCode;
     }
 
     // The engine sees that the process is gone, and starts a new one.
     private static void ExitAfterFailure(Exception exception)
     {
-        Console.Error.WriteLine(exception);
+        WriteLog(exception.ToString().ReplaceLineEndings(" "));
         Environment.Exit(FailedExitCode);
     }
+
+    // The engine puts every line in its log file.
+    private static void WriteLog(string line) => Console.Error.WriteLine(line);
 }
