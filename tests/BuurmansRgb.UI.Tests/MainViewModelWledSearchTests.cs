@@ -6,6 +6,9 @@ namespace BuurmansRgb.UI.Tests;
 
 public sealed class MainViewModelWledSearchTests
 {
+    private const string Unreachable = "Op dat adres antwoordt niets. Staat de WLED aan en zit hij op hetzelfde netwerk als deze pc?";
+    private const string NameUnreachable = "Op die naam antwoordt niets. Kies bij Bewaren met voor IP-adres en voeg hem dan toe uit de lijst.";
+
     private static readonly FoundWled Bureau = new("wled-bureau.local", "192.168.1.50", "wled:aabbccddeeff");
     private static readonly FoundWled Kast = new("wled-kast.local", "192.168.1.51", "wled:aabbccddee00");
 
@@ -204,6 +207,63 @@ public sealed class MainViewModelWledSearchTests
         Assert.Single(add.Found);
         Assert.True(add.IsProblem);
         Assert.True(add.AddFoundCommand.CanExecute(add.Found[0]));
+    }
+
+    [Fact]
+    public async Task ToevoegenInTheList_WhenTheNameDoesNotAnswer_PointsToTheIpAddress()
+    {
+        _finder.Wleds.Add(Bureau);
+        var add = await OpenAddAsync(api => api.WledProbes["192.168.1.50"] = new(WledProbeOutcome.Found, "Bureau", 120));
+        await add.SearchCommand.ExecuteAsync(null);
+
+        await add.AddFoundCommand.ExecuteAsync(add.Found[0]);
+
+        Assert.Equal(NameUnreachable, add.Message);
+        Assert.True(add.IsProblem);
+        add.SavesIpAddress = true;
+        await add.AddFoundCommand.ExecuteAsync(Assert.Single(add.Found));
+        Assert.Equal("Bureau, 120 LED's – erbij gezet.", add.Message);
+        Assert.False(add.HasFound);
+    }
+
+    [Fact]
+    public async Task Toevoegen_WhenTheTypedNameOfAFoundWledDoesNotAnswer_PointsToTheIpAddress()
+    {
+        _finder.Wleds.Add(Bureau);
+        var add = await OpenAddAsync();
+        await add.SearchCommand.ExecuteAsync(null);
+        add.Address = "WLED-Bureau.local";
+
+        await add.AddCommand.ExecuteAsync(null);
+
+        Assert.Equal(NameUnreachable, add.Message);
+    }
+
+    [Theory]
+    [InlineData("wled-bureau.local", null)]
+    [InlineData(null, "192.168.1.50")]
+    public async Task ToevoegenInTheList_WhenItsOnlyAddressDoesNotAnswer_AsksWhetherItIsOn(string? host, string? ipAddress)
+    {
+        _finder.Wleds.Add(new(host, ipAddress, null));
+        var add = await OpenAddAsync();
+        await add.SearchCommand.ExecuteAsync(null);
+
+        await add.AddFoundCommand.ExecuteAsync(add.Found[0]);
+
+        Assert.Equal(Unreachable, add.Message);
+    }
+
+    [Fact]
+    public async Task ToevoegenInTheList_WhenTheIpAddressDoesNotAnswer_AsksWhetherItIsOn()
+    {
+        _finder.Wleds.Add(Bureau);
+        var add = await OpenAddAsync();
+        await add.SearchCommand.ExecuteAsync(null);
+        add.SavesIpAddress = true;
+
+        await add.AddFoundCommand.ExecuteAsync(add.Found[0]);
+
+        Assert.Equal(Unreachable, add.Message);
     }
 
     [Fact]
