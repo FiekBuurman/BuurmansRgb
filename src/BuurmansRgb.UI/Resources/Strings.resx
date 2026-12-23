@@ -1808,6 +1808,30 @@
   <data name="GoToDevicesToolTip" xml:space="preserve">
     <value>Gaat naar Per apparaat, waar je in een apparaat LED's kiest.</value>
   </data>
+  <data name="ScreenHeader" xml:space="preserve">
+    <value>Welke monitor</value>
+  </data>
+  <data name="ScreenHint" xml:space="preserve">
+    <value>De strip neemt de kleuren aan de rand van deze monitor over.</value>
+  </data>
+  <data name="ScreenMonitorLabel" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="ScreenMonitorMain" xml:space="preserve">
+    <value>Hoofdmonitor</value>
+  </data>
+  <data name="ScreenMonitorMainNamed" xml:space="preserve">
+    <value>Hoofdmonitor ({0})</value>
+    <comment>{0} is de naam van de monitor die nu de hoofdmonitor is.</comment>
+  </data>
+  <data name="ScreenMonitorUnknown" xml:space="preserve">
+    <value>Onbekende monitor</value>
+    <comment>Een gekozen monitor die er niet is en waarvan de naam niet bewaard is.</comment>
+  </data>
+  <data name="ScreenMonitorMissing" xml:space="preserve">
+    <value>Monitor '{0}' niet gevonden. De strip blijft zwart tot de monitor terug is.</value>
+    <comment>{0} is de naam van de monitor.</comment>
+  </data>
   <data name="NoColorHeader" xml:space="preserve">
     <value>Geen kleur nodig</value>
   </data>

@@ -154,8 +154,8 @@ public sealed class MainViewModelFollowLightingTests
         viewModel.SelectedDevice = viewModel.Devices.Single(device => device.DeviceId == "fan");
         slowAnswer.SetResult();
 
-        await Eventually.TrueAsync(() => viewModel.Brightness == 50.0);
-        Assert.Equal(new RgbColor(0, 0, 255), viewModel.ColorPicker.Color);
+        await Eventually.TrueAsync(() => viewModel.ColorPicker.Color == new RgbColor(0, 0, 255));
+        Assert.Equal(50.0, viewModel.Brightness);
     }
 
     [Fact]

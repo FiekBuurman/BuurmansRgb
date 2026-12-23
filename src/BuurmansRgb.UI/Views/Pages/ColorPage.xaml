@@ -267,6 +267,17 @@
                                           Click="OnGoToDevicesClick" />
                     </StackPanel>
 
+                    <!-- Scherm on a WLED: the monitor it follows. -->
+                    <StackPanel Visibility="{Binding ShowsScreenCard, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{StaticResource SubText}" Text="{x:Static res:Strings.ScreenHint}" />
+                        <ComboBox x:Name="MonitorChoice" Margin="0,12,0,0" MinWidth="280" HorizontalAlignment="Left"
+                                  ItemsSource="{Binding Screen.Monitors}" SelectedItem="{Binding Screen.SelectedMonitor}" DisplayMemberPath="DisplayName"
+                                  AutomationProperties.Name="{x:Static res:Strings.ScreenMonitorLabel}" />
+                        <TextBlock Margin="0,12,0,0" Style="{StaticResource Body}" FontWeight="Normal" Text="{Binding Screen.MissingMonitorText}"
+                                   Visibility="{Binding Screen.HasMissingMonitor, Converter={StaticResource BoolToVisibility}}"
+                                   AutomationProperties.LiveSetting="Polite" views:LiveRegion.AnnouncesUpdates="True" />
+                    </StackPanel>
+
                     <!-- Regenboog makes its own colors: nothing to mix, one sentence instead. -->
                     <TextBlock Style="{StaticResource Body}" FontWeight="Normal" Text="{Binding NoColorText}"
                                Visibility="{Binding ShowsNoColor, Converter={StaticResource BoolToVisibility}}" />
