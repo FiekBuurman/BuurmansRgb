@@ -541,6 +541,16 @@ public sealed class EngineRpcTests : IDisposable
         Assert.Equal(["flash board zone 2"], _api.Calls);
     }
 
+    [Fact]
+    public async Task ShowFirstLedAsync_SendsTheDevice()
+    {
+        var client = await ConnectAsync();
+
+        await client.Api.ShowFirstLedAsync("strip", Ct);
+
+        Assert.Equal(["first-led strip"], _api.Calls);
+    }
+
     // A change with only some values keeps the others null on the way.
     [Fact]
     public async Task ZoneCountCalls_SendTheDeviceZoneAndChange()

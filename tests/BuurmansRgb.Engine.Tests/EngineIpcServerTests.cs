@@ -207,6 +207,28 @@ public sealed class EngineIpcServerTests : IAsyncDisposable
         Assert.All(leds[8..], led => Assert.Equal(Orange, led));
     }
 
+    [Fact]
+    public async Task ShowFirstLedAsync_LightsOnlyTheFirstLedAndKeepsTheLighting()
+    {
+        var client = await StartAndConnectAsync();
+        await client.Api.SetColorAsync(null, Orange, Ct);
+        var shown = new TaskCompletionSource<RgbColor[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.Api.FrameRendered += (_, frame) =>
+        {
+            var leds = frame.Devices.Single(device => device.DeviceId == Fan).ToColors();
+            if (leds[0] == RgbColor.White)
+            {
+                shown.TrySetResult(leds);
+            }
+        };
+
+        await client.Api.ShowFirstLedAsync(Fan, Ct);
+
+        var leds = await shown.Task.WaitAsync(TestTimeouts.Short, Ct);
+        Assert.All(leds[1..], led => Assert.Equal(RgbColor.Black, led));
+        Assert.Equal(Orange, (await client.Api.GetLightingAsync(Fan, Ct)).Color);
+    }
+
     // The header of the simulated ARGB strip goes to its longest while it is counted, and the app
     // hears each LED; when the app goes, the header gets its own length back.
     [Fact]
