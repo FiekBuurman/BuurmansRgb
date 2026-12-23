@@ -54,7 +54,12 @@
         </views:ChoiceGroup>
 
         <TextBlock Style="{StaticResource Label}" Text="{x:Static res:Strings.ScreenLedsPerSide}" />
-        <ItemsControl ItemsSource="{Binding Steppers}" Focusable="False">
+        <ItemsControl ItemsSource="{Binding Steppers}" Focusable="False" AutomationProperties.Name="{x:Static res:Strings.ScreenLedsPerSide}">
+            <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                </Style>
+            </ItemsControl.ItemContainerStyle>
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <WrapPanel />
