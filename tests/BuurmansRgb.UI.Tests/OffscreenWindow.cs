@@ -4,8 +4,8 @@ using System.Windows.Threading;
 
 namespace BuurmansRgb.UI.Tests;
 
-// A real window for tests that need focus or a loaded template: off screen and not activated, so
-// the tests do not take the focus of the desktop.
+// A real window for tests that need focus or a loaded template: off screen, not activated and on
+// the desktop of the tests (see TestDesktop), so the tests do not take the focus of the user.
 internal static class OffscreenWindow
 {
     // Left and top of a window off screen, far from any screen.

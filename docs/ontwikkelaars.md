@@ -171,8 +171,13 @@ korte `ConnectAsync` die `CreateAsync` aanroept. Lijsten effecten die vaak terug
 `StaticColorLoopAndComet`).
 
 De viewtests van de instellingen-app draaien in een echt venster buiten beeld (`OffscreenWindow`,
-op `OffscreenWindow.Offset`); `PageViews.Press` drukt er een toets zoals het toetsenbord dat doet,
-en `LiveRegionCapture` vangt wat een schermlezer zou voorlezen en zet `LiveRegion` daarna terug.
+op `OffscreenWindow.Offset`). `Sta` zet dat venster op een eigen Windows-bureaublad van de testrun
+(`TestDesktop`), dat niemand ziet. Op het bureaublad van de gebruiker wordt een venster dat de focus
+vraagt soms het voorgrondvenster, en dan raakt het de toetsenbordfocus kwijt zodra een venster van
+een andere test of van de gebruiker naar voren komt. Maak een venster in een test daarom altijd
+binnen `Sta.Run` of `OffscreenWindow.Run`. `PageViews.Press` drukt er een toets zoals het
+toetsenbord dat doet, en `LiveRegionCapture` vangt wat een schermlezer zou voorlezen en zet
+`LiveRegion` daarna terug.
 Een testklasse die XAML van het thema laadt (`AppTheme.Run`, `AppTheme.Load`, of zelf met
 `Application.LoadComponent` of een `ResourceDictionary` met een pack-URI als `Source`) staat in de
 collectie `AppThemeCollection`, die niet parallel loopt: dat laden is niet thread-safe en faalt af

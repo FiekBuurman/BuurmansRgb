@@ -1171,27 +1171,19 @@ uitbreidingen in `docs/bouwplan.md`.
   `OpenLog` en `LogOpenFailed` van de app tegen `MenuAutoStart`, `AutoStartFailed`, `MenuOpenLog`
   en `LogOpenFailed` van de engine, en de `OpenRgb*`-teksten tegen `TrayOpenRgb*`. Nu staat dat
   alleen als opmerking in `Strings.resx`
-- `FocusKeeperTests.ElementMadeAgain_GetsTheFocusBack` faalt af en toe: los gedraaid terwijl de
-  UI-testset tegelijk draait 1 tot 2 van de 50 keer, ook in de testset zelf. Hij faalt altijd op
-  de laatste controle (`after.IsKeyboardFocused`), meestal als eerste test in een nieuw proces
-  (~400 ms). Bij de refactor na de review is de vermoede oorzaak geprobeerd, maar niet behouden
-  (een uitgestelde render: de focus gaat weg vóór Unloaded en Loaded, en het vergeten op
-  ApplicationIdle komt vóór de render): de sleutel pas vergeten na Unloaded, `s_lostKey`
-  `[ThreadStatic]`, en `OffscreenWindow.WaitUntilIdle` eerst op één `CompositionTarget.Rendering`
-  laten wachten. Daarna faalde hij nog 3 van de 50 keer, dus dat is het niet, of niet alleen.
-  Volgende stap: in een falende run vastleggen welke focus- en laadgebeurtenissen er in welke
-  volgorde komen
-- `LedPreviewViewKeyboardTests.Render_WithTheFocus_DrawsARingAroundTheActiveLed` faalt als twee
-  UI-testsets tegelijk draaien in zo'n 9 % van de runs (7 van de 80); heel af en toe ook
-  `ShowActiveLed_RaisesFocusChangedForTheItemOfTheActiveLed`. Los van de focus-poging hierboven,
-  want het gebeurde even vaak met als zonder die wijziging. Ook met één testset tegelijk: 2 van de
-  20 runs, en 3 van de 40 nadat de caches van `ColorBrushes` en `LedBulb` per thread kwamen, dus
-  die gedeelde caches waren het niet. In die 40 runs faalde ook twee keer
-  `DirectionViewTests.Slider_HomeWithoutDirection_ChoosesZeroDegrees` op `slider.Focus()`.
-  Bij de refactor na de audit van 29-10 faalde `Render_WithTheFocus_DrawsARingAroundTheActiveLed`
-  weer 1 keer in 6 volledige testruns. Bij `ledvoorbeeld-opsplitsen`, met de pennen van de ringen
-  per thread, faalde hij niet in 3 volledige testruns en 10 losse runs van de
-  `LedPreview*Tests`
+- `DirectionViewTests.Slider_HomeWithoutDirection_ChoosesZeroDegrees` faalt heel af en toe, en de
+  oorzaak is niet gevonden. Eerder 2 keer in 40 runs op `slider.Focus()`, en op 23-12-2026 1 keer in
+  een volledige `dotnet test` op een drukke pc (3:26 in plaats van zo'n 1:20). Toen stonden de
+  vensters van de tests al op hun eigen bureaublad (`TestDesktop`), dus een venster dat naar voren
+  komt, de oorzaak van de andere wisselvallige focustests, is het hier niet, of niet alleen. Met 16
+  van de 20 threads bezig ging het in 430 herhalingen op rij niet mis, met en zonder dat bureaublad.
+  Volgende stap: bij een fout vastleggen of `slider.Focus()` faalde of een controle erna, en dan
+  `IsEnabled`, `IsVisible`, `Keyboard.FocusedElement` en `GetFocus` van Windows
+- `LedEditCoordinatorTests.ClickLed_TwiceBeforeTheColorsCame_FetchesThemOnce` faalt af en toe op een
+  drukke pc, na 5 seconden wachten. De oorzaak is een race in de test: zonder UI-thread gaan de twee
+  klikken na `gate.SetResult()` tegelijk verder op de threadpool, en komt de eerste als laatste, dan is
+  alleen LED 0 gekozen (8 van de 3000 herhalingen). In de app kan dat niet, want daar gaan ze op de
+  UI-thread om de beurt verder. Geef de test een `SynchronizationContext` die om de beurt werkt
 - `RunningProgramsTests.Find_SeesAProgramStartAndStop` (Engine.Tests) faalde af en toe; de oorzaak is
   niet gevonden (0 van de 30 runs vóór en 0 van de 30 na de refactor na de audit van 29-10). Wel geeft
   `WaitUntilGone` het signaal van ping nu `TestTimeouts.Long`, en probeert `TempDirectory.Dispose`
