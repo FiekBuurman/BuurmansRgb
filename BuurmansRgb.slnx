@@ -55,5 +55,6 @@
   <Project Path="tests/BuurmansRgb.Providers.Simulated.Tests/BuurmansRgb.Providers.Simulated.Tests.csproj" />
   <Project Path="tests/BuurmansRgb.Providers.Wled.Testing/BuurmansRgb.Providers.Wled.Testing.csproj" />
   <Project Path="tests/BuurmansRgb.Providers.Wled.Tests/BuurmansRgb.Providers.Wled.Tests.csproj" />
+  <Project Path="tests/BuurmansRgb.Screen.Tests/BuurmansRgb.Screen.Tests.csproj" />
   <Project Path="tests/BuurmansRgb.UI.Tests/BuurmansRgb.UI.Tests.csproj" />
 </Solution>
