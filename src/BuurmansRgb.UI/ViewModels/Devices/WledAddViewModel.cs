@@ -181,10 +181,13 @@ public sealed partial class WledAddViewModel : ObservableObject
                 Show(Strings.WledNotWled, isProblem: true);
                 break;
             default:
-                Show(Strings.WledUnreachable, isProblem: true);
+                Show(IsNameWithKnownIpAddress(address) ? Strings.WledNameUnreachable : Strings.WledUnreachable, isProblem: true);
                 break;
         }
     }
+
+    private bool IsNameWithKnownIpAddress(string address) =>
+        _newWleds.Any(wled => wled.IpAddress is not null && string.Equals(wled.Host, address, StringComparison.OrdinalIgnoreCase));
 
     private void RemoveFound(string address)
     {

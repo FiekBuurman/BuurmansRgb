@@ -1398,6 +1398,10 @@
     <value>Op dat adres antwoordt niets. Staat de WLED aan en zit hij op hetzelfde netwerk als deze pc?</value>
     <comment>In het venster WledAdd als er binnen een paar seconden geen antwoord kwam.</comment>
   </data>
+  <data name="WledNameUnreachable" xml:space="preserve">
+    <value>Op die naam antwoordt niets. Kies bij Bewaren met voor IP-adres en voeg hem dan toe uit de lijst.</value>
+    <comment>Als WledUnreachable, maar dan bij de naam van een WLED die in de lijst met gevonden WLED's staat en waarvan het IP-adres bekend is, bijvoorbeeld als Windows de naam niet kan vinden. Noemt WledSaveAs en WledSaveIpAddress.</comment>
+  </data>
   <data name="WledNotWled" xml:space="preserve">
     <value>Op dat adres antwoordt wel iets, maar het is geen WLED.</value>
     <comment>In het venster WledAdd als er iets antwoordde dat geen WLED is, zoals een router of printer.</comment>
