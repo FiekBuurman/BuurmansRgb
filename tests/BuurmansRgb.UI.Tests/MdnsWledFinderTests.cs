@@ -86,11 +86,11 @@ public sealed class MdnsWledFinderTests
     }
 
     [Fact]
-    public async Task FindAsync_WhenThereIsNoAdapter_FindsNothing()
+    public async Task FindAsync_WhenThereIsNoAdapter_Throws()
     {
         using var responder = new FakeMdnsResponder([Answer("wled-bureau", Mac, 50)]);
 
-        Assert.Empty(await Finder(responder).FindAsync(TestToken));
+        await Assert.ThrowsAsync<IOException>(() => Finder(responder).FindAsync(TestToken));
         Assert.Equal(0, responder.Questions);
     }
 

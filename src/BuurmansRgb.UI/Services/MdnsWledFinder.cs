@@ -27,12 +27,18 @@ internal sealed class MdnsWledFinder(Func<IReadOnlyList<IPAddress>> adapters, IP
 
     private async Task<IReadOnlyList<FoundWled>> FindOnAllAdaptersAsync(CancellationToken ct)
     {
+        var addresses = adapters();
+        if (addresses.Count == 0)
+        {
+            throw new IOException("There is no network adapter to search for WLEDs on.");
+        }
+
         using var end = CancellationTokenSource.CreateLinkedTokenSource(ct);
         end.CancelAfter(queryInterval * QueryCount);
-        var searches = adapters().Select(adapter => TryFindAsync(adapter, end.Token)).ToList();
+        var searches = addresses.Select(adapter => TryFindAsync(adapter, end.Token)).ToList();
         var results = await Task.WhenAll(searches).ConfigureAwait(false);
         ct.ThrowIfCancellationRequested();
-        if (results.Length > 0 && results.All(result => result.Error is not null && result.Found.Count == 0))
+        if (results.All(result => result.Error is not null && result.Found.Count == 0))
         {
             throw new IOException("No network adapter could send the search for WLEDs.", results[0].Error);
         }
