@@ -573,8 +573,10 @@ apparaat in het voorbeeld kijkt. Een paar dingen om te proberen:
     monitor het eerste beeld, waarom de opname niet lukt of wegvalt (de aanroep met de naam en de
     waarde van de HRESULT) en wanneer hij terug is, alleen als er iets verandert. Dat gaat via stderr
     naar de engine. Staat er geen "the first image came in", dan kwam er geen beeld. Grens per uur:
-    20 regels per monitor, 60 van het proces en 60 van de bron; daarna één regel tot wanneer ze
-    wegblijven. Nooit beeld of kleuren.
+    200 foutregels per monitor, 2000 regels van het proces (start, stop en alle monitoren samen) en
+    2000 van de bron; daarna één regel tot wanneer ze wegblijven. De regel dat een monitor terug is,
+    valt niet onder de grens van `MonitorLog`: er is er hooguit één per geschreven fout, dus het log
+    eindigt niet op een fout terwijl de opname werkt. Nooit beeld of kleuren.
   - **Een stil scherm** geeft geen nieuwe beelden: het laatste blijft gelden, ook voor een WLED die
     er later bij komt.
   - **Monitoren** herkent de engine aan het apparaatpad van DisplayConfig, niet aan het nummer. Een
