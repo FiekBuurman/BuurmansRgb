@@ -135,6 +135,25 @@ public sealed class LightingControllerScreenTests : IDisposable
         Assert.Equal(60, _screens.FramesPerSecond);
     }
 
+    [Theory]
+    [InlineData("left")]
+    [InlineData("right")]
+    public async Task SetLighting_WhenTheLayoutChanges_GoesOnFromTheShownColors(string monitorId)
+    {
+        // Arrange
+        _screens.Show("left", Red);
+        await StartAsync((Desk, Screen("left")));
+        PlayFor(TimeSpan.FromSeconds(1));
+
+        // Act: the right monitor has no image yet.
+        _controller.SetLighting(Desk, lighting => lighting with { Screen = new ScreenLayout { MonitorId = monitorId, Smoothing = 300 } });
+
+        // Assert
+        Assert.All(_desk.LastColors, color => Assert.Equal(Red, color));
+        PlayFor(TimeSpan.FromSeconds(1));
+        Assert.All(_desk.LastColors, color => Assert.Equal(Red, color));
+    }
+
     [Fact]
     public async Task SetLighting_WhenTheBrightnessChanges_GoesOnFromTheShownColors()
     {
