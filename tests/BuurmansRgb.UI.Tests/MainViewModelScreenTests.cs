@@ -14,7 +14,7 @@ public sealed class MainViewModelScreenTests
 
     private static readonly DeviceInfo Wled = TestDevices.Create(WledId, "WLED-Bureau", DeviceType.LedStrip, 120) with { IsWled = true };
     private static readonly DeviceInfo OtherWled = TestDevices.Create(OtherWledId, "WLED-Kast", DeviceType.LedStrip, 60) with { IsWled = true };
-    private static readonly DeviceInfo Fan =TestDevices.Create("fan", "Fan", DeviceType.Fan, 2);
+    private static readonly DeviceInfo Fan = TestDevices.Create("fan", "Fan", DeviceType.Fan, 2);
     private static readonly ScreenMonitor Left = new("left", "Dell", IsMain: true);
     private static readonly ScreenMonitor Right = new("right", "LG", IsMain: false);
     private static readonly ScreenLayout OnTheRight = new() { MonitorId = "right", MonitorName = "LG", Depth = 25, Smoothing = 400 };
