@@ -18,6 +18,7 @@ public sealed class MainViewModelScreenTests
     private static readonly ScreenLayout OnTheRight = new() { MonitorId = "right", MonitorName = "LG", Depth = 25, Smoothing = 400 };
 
     private readonly FakeEngineConnector _connector = new();
+    private readonly FakeMonitorNumbers _numbers = new();
 
     private FakeEngineApi Api => _connector.Connection.FakeApi;
 
@@ -230,6 +231,35 @@ public sealed class MainViewModelScreenTests
         Assert.Equal("2. LG", viewModel.Screen.SelectedMonitor?.DisplayName);
     }
 
+    [Fact]
+    public async Task ShowMonitorNumbers_WhenTheMonitorsChange_ShowsTheNumbersOfTheChoice()
+    {
+        using var viewModel = await ConnectAsync(OnTheRight);
+        Choose(viewModel, WledId);
+        viewModel.Screen.ShowMonitorNumbersCommand.Execute(null);
+
+        Api.ScreenMonitors = [Right with { IsMain = true }, Left with { IsMain = false }];
+        Api.RaiseScreenMonitorsChanged();
+        viewModel.Screen.ShowMonitorNumbersCommand.Execute(null);
+
+        Assert.Equal([["left", "right"], ["right", "left"]], _numbers.Shown);
+        Assert.Equal(["Hoofdmonitor (1. LG)", "1. LG", "2. Dell"], viewModel.Screen.Monitors.Select(monitor => monitor.DisplayName));
+        Assert.Equal("1. LG", viewModel.Screen.SelectedMonitor?.DisplayName);
+        Assert.Empty(Api.ScreenLayouts);
+    }
+
+    [Fact]
+    public async Task ShowMonitorNumbers_WhenThereIsNoMonitor_CannotBeUsed()
+    {
+        using var viewModel = await ConnectAsync(OnTheRight, []);
+        Assert.False(viewModel.Screen.ShowMonitorNumbersCommand.CanExecute(null));
+
+        Api.ScreenMonitors = [Left];
+        Api.RaiseScreenMonitorsChanged();
+
+        Assert.True(viewModel.Screen.ShowMonitorNumbersCommand.CanExecute(null));
+    }
+
     // An engine from before Scherm: connecting still works, and no monitor is called missing.
     [Fact]
     public async Task Connect_WhenTheEngineDoesNotKnowScherm_NamesNoMissingMonitor()
@@ -278,5 +308,6 @@ public sealed class MainViewModelScreenTests
                     api.Lighting[WledId] = new LightingInfo(Red, 1, EffectIds.Screen, Screen: layout);
                 }
             },
-            _connector);
+            _connector,
+            monitorNumbers: _numbers);
 }

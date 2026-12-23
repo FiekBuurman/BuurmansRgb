@@ -1,5 +1,6 @@
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using BuurmansRgb.Contracts;
 using BuurmansRgb.Core;
 using BuurmansRgb.UI.ViewModels;
@@ -15,6 +16,7 @@ public sealed class ScreenCardViewTests
     private static readonly ScreenLayout OnTheRight = new() { MonitorId = "right", MonitorName = "LG" };
 
     private readonly FakeEngineConnector _connector = new();
+    private readonly FakeMonitorNumbers _numbers = new();
 
     private FakeEngineApi Api => _connector.Connection.FakeApi;
 
@@ -57,6 +59,25 @@ public sealed class ScreenCardViewTests
         Assert.Empty(Api.ScreenLayouts);
     }
 
+    [Fact]
+    public async Task MonitorNumbersButton_WhenClicked_ShowsTheNumbersAndIsReachedWithTab()
+    {
+        using var viewModel = await ConnectAsync();
+
+        AppTheme.Run(panel =>
+        {
+            var page = PageViews.Show<ColorPage>(panel, viewModel);
+            var card = (Panel)VisualTreeHelper.GetParent(VisualTreeHelper.GetParent((ComboBox)page.FindName("MonitorChoice")));
+            var button = AppTheme.Descendants<Button>(card).Single(button => Equals(button.Content, "Monitoren herkennen"));
+
+            Assert.True(PageViews.ReachedWithTab(card, button));
+            Assert.NotEmpty(AutomationProperties.GetHelpText(button));
+            PageViews.Click(button);
+        });
+
+        Assert.Equal([["left", "right"]], _numbers.Shown);
+    }
+
     private async Task<MainViewModel> ConnectAsync()
     {
         var viewModel = await ConnectedViewModel.CreateAsync(
@@ -67,7 +88,8 @@ public sealed class ScreenCardViewTests
                 api.ScreenMonitors = [new ScreenMonitor("left", "Dell", IsMain: true), new ScreenMonitor("right", "LG", IsMain: false)];
                 api.Lighting["wled"] = new LightingInfo(Red, 1, EffectIds.Screen, Screen: OnTheRight);
             },
-            _connector);
+            _connector,
+            monitorNumbers: _numbers);
         viewModel.SelectedDevice = viewModel.Devices.Single(device => device.DeviceId == "wled");
         return viewModel;
     }
