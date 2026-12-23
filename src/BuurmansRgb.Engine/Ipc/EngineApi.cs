@@ -303,6 +303,12 @@ internal sealed class EngineApi : IEngineApi, IDisposable
         return Task.CompletedTask;
     }
 
+    public Task ShowFirstLedAsync(string deviceId, CancellationToken ct = default)
+    {
+        _lighting.ShowFirstLed(deviceId);
+        return Task.CompletedTask;
+    }
+
     // This UI is the owner of the count it starts, so the count stops when it goes. Without the
     // counter (in tests) nothing is counted.
     public Task StartZoneCountAsync(string deviceId, int zoneIndex, int ledsPerSecond, CancellationToken ct = default)

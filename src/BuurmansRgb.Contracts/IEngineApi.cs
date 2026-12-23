@@ -184,6 +184,8 @@ public partial interface IEngineApi
     // the engine does not know (any more).
     Task FlashZoneAsync(string deviceId, int zoneIndex, CancellationToken ct = default);
 
+    Task ShowFirstLedAsync(string deviceId, CancellationToken ct = default);
+
     // Counts the LEDs of a resizable zone (an index into the device's zones), so the user can see
     // how many a strip or fan on an addressable header has: the zone gets its longest length for a
     // while and its LEDs burn one more at a time, from LED 1 on, ledsPerSecond a second (1 to
