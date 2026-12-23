@@ -83,7 +83,6 @@ public sealed class MonitorLogTests
 
         CaptureRounds(losses * 2);
 
-        // The limited failures, the line about leaving out, and the recovery of every written failure.
         Assert.Equal((MonitorLog.MaximumLines * 2) + 1, _lines.Count);
         Assert.Single(_lines, line => line.Contains("left out until", StringComparison.Ordinal));
     }
@@ -100,6 +99,25 @@ public sealed class MonitorLogTests
         CaptureRounds(1);
 
         Assert.Equal("Monitor 1: FindMonitor failed with DXGI_ERROR_NOT_FOUND (0x887A0002).", _lines.Last());
+    }
+
+    [Fact]
+    public void CaptureNext_WhenTheLogIsFullAndTheCaptureComesBack_WritesItAtOnceWithItsDuration()
+    {
+        // Arrange
+        const int losses = MonitorLog.MaximumLines;
+        LoseAccess(losses);
+        CaptureRounds((losses * 2) - 1);
+        _time.Advance(TimeSpan.FromSeconds(1));
+
+        // Act
+        CaptureRounds(1);
+        _time.Advance(MonitorLog.Period);
+        _capture.ThenShows(TestColors.Blue).ThenShows(TestColors.Red);
+        CaptureRounds(2);
+
+        // Assert
+        Assert.Equal("Monitor 1: images come in with DuplicateOutput1, after 1 failed attempts in 1.0 s.", _lines.Last());
     }
 
     private void LoseAccess(int times)
