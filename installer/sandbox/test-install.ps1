@@ -46,7 +46,7 @@ function Get-AutoStart {
 $setup = Start-Process 'C:\Setup\BuurmansRgb-setup.exe' -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$results\setup.log" -Wait -PassThru
 Write-Host "Setup exit code: $($setup.ExitCode)"
 Test-Step 'Setup geslaagd (exitcode 0)' { $setup.ExitCode -eq 0 }
-Test-Step 'Bestanden in Program Files' { Test-Path (Join-Path $app "$engineName.exe") }
+Test-Step 'Bestanden in Program Files' { (Test-Path (Join-Path $app "$engineName.exe")) -and (Test-Path (Join-Path $app 'BuurmansRgb.Capture.exe')) }
 Test-Step 'PawnIO geïnstalleerd' { Test-Path "$uninstallKey\PawnIO" }
 Test-Step 'Service OpenRGB draait' { Wait-Until { (Get-Service OpenRGB -ErrorAction SilentlyContinue).Status -eq 'Running' } 60 }
 Test-Step 'Poort 6742 luistert' { Wait-Until { Get-NetTCPConnection -LocalPort 6742 -State Listen -ErrorAction SilentlyContinue } 60 }

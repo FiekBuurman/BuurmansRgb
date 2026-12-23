@@ -1,7 +1,8 @@
 <!-- Apparaten (§ 5.1 and § 6): the whole house with how many lamps are on and what they show, then every
      lamp as a card, the real ones and the simulated ones each under their own heading. A card opens
      the lamp on the Kleur page; its switch puts it on or off. "Verversen" at the heading is not in
-     the design (see docs/handleiding.md). -->
+     the design (see docs/handleiding.md), nor are "WLED toevoegen", Weghalen and the grey cards of
+     the WLEDs that do not answer (docs/bouwplan.md, Deel 1). -->
 <UserControl x:Class="BuurmansRgb.UI.Views.Pages.LampsPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -139,8 +140,14 @@
 
             <!-- "Verversen" lets OpenRGB search again and says "Zoeken…" meanwhile; it stays enabled, so
                  the keyboard focus stays on it, and a second click while it searches does nothing. -->
-            <DockPanel Margin="0,22,0,4">
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <!-- The links go to a second line on the right when they do not fit beside the heading, as with a
+                 large text size of Windows. -->
+            <Grid Margin="0,22,0,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <WrapPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <views:LinkButton Margin="0,0,12,0" Content="{Binding DeviceRescan.ButtonText}"
                             ToolTip="{x:Static res:Strings.RescanToolTip}" AutomationProperties.HelpText="{x:Static res:Strings.RescanToolTip}"
                             AutomationProperties.Name="{Binding DeviceRescan.ButtonText}" AutomationProperties.AutomationId="RescanDevices"
@@ -151,10 +158,16 @@
                             ToolTip="{x:Static res:Strings.HowDevicesComeToolTip}" AutomationProperties.HelpText="{x:Static res:Strings.HowDevicesComeToolTip}"
                             AutomationProperties.AutomationId="HowDevicesCome"
                             Command="{Binding Navigation.GoToCommand}" CommandParameter="{x:Static vm:AppPage.Settings}" />
-                </StackPanel>
-                <TextBlock Style="{StaticResource SectionHeader}" VerticalAlignment="Center" Text="{x:Static res:Strings.LampsHeader}"
+                    <!-- A WLED is added here, not in OpenRGB; an engine from before WLED does not show it. -->
+                    <views:LinkButton Margin="12,0,0,0" Content="{x:Static res:Strings.WledAdd}"
+                            ToolTip="{x:Static res:Strings.WledAddToolTip}" AutomationProperties.HelpText="{x:Static res:Strings.WledAddToolTip}"
+                            AutomationProperties.AutomationId="AddWled"
+                            Visibility="{Binding Wled.IsAvailable, Converter={StaticResource BoolToVisibility}}"
+                            Command="{Binding Wled.AddCommand}" />
+                </WrapPanel>
+                <TextBlock Margin="0,0,12,0" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" Text="{x:Static res:Strings.LampsHeader}"
                            AutomationProperties.HeadingLevel="Level2" />
-            </DockPanel>
+            </Grid>
 
             <!-- Only while every device is a simulated one, with "Automatisch" (ShowsSimulatedDevicesHint): what
                  they are, and that the real ones come by themselves. Not in the design (see docs/handleiding.md). -->
@@ -246,6 +259,9 @@
                                                        Visibility="{Binding Device.LacksDirectMode, Converter={StaticResource BoolToVisibility}}">
                                                 <Run Text="⚠" FontFamily="Segoe UI Symbol" Foreground="{DynamicResource WarningBrush}" /> <Run Text="{x:Static res:Strings.NoDirectModeWarning}" />
                                             </TextBlock>
+                                            <!-- Room for Weghalen, which lies over the card below. -->
+                                            <Border Margin="0,6,0,0" Height="{Binding ActualHeight, ElementName=RemoveLink}"
+                                                    Visibility="{Binding Device.CanRemove, Converter={StaticResource BoolToVisibility}}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
@@ -254,10 +270,54 @@
                                           Tag="{Binding Color, Converter={StaticResource SwitchTrackBrush}}"
                                           AutomationProperties.Name="{Binding SwitchAccessibleName}"
                                           AutomationProperties.HelpText="{Binding Details}" />
+                            <!-- Weghalen of a WLED the user added: on the card, not in it, as a button in a button
+                                 takes no clicks of its own. Under the text, after the bulb (16 + 38 + 14 px). -->
+                            <views:LinkButton x:Name="RemoveLink" Margin="68,0,0,14" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                    Content="{x:Static res:Strings.WledRemove}"
+                                    ToolTip="{x:Static res:Strings.WledRemoveToolTip}" AutomationProperties.HelpText="{x:Static res:Strings.WledRemoveToolTip}"
+                                    AutomationProperties.Name="{Binding RemoveAccessibleName}"
+                                    Visibility="{Binding Device.CanRemove, Converter={StaticResource BoolToVisibility}}"
+                                    Command="{Binding DataContext.Wled.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding DeviceId}" />
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- WLEDs the user added that do not answer now: grey, without a switch, and with only Weghalen. They
+                 are no devices, so they count not in "x van y aan" and are not on Kleur. -->
+            <StackPanel Visibility="{Binding Wled.HasUnreachable, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Margin="0,14,0,10" Style="{StaticResource SubText}" FontWeight="SemiBold" Text="{x:Static res:Strings.WledUnreachableHeader}" />
+                <ItemsControl ItemsSource="{Binding Wled.Unreachable}" Focusable="False" IsTabStop="False"
+                              AutomationProperties.Name="{x:Static res:Strings.WledUnreachableHeader}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <views:CardGrid MinColumnWidth="280" MaxColumns="3" Gap="12" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:UnreachableWledItem}">
+                            <Border Style="{StaticResource Card}" Padding="16,14" ToolTip="{x:Static res:Strings.WledUnreachableToolTip}">
+                                <DockPanel VerticalAlignment="Center">
+                                    <views:LedBulb DockPanel.Dock="Left" Margin="0,0,14,0" VerticalAlignment="Center" Diameter="38" GlowBlur="16" GlowSpread="2"
+                                                   IsLit="False" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource CardTitle}" Foreground="{DynamicResource TextMutedBrush}" Text="{Binding Name}"
+                                                   AutomationProperties.HeadingLevel="Level3" />
+                                        <TextBlock Style="{StaticResource SubText}" Text="{Binding Details}"
+                                                   AutomationProperties.HelpText="{x:Static res:Strings.WledUnreachableToolTip}" />
+                                        <views:LinkButton Margin="0,6,0,0" HorizontalAlignment="Left" Content="{x:Static res:Strings.WledRemove}"
+                                                ToolTip="{x:Static res:Strings.WledRemoveToolTip}" AutomationProperties.HelpText="{x:Static res:Strings.WledRemoveToolTip}"
+                                                AutomationProperties.Name="{Binding RemoveAccessibleName}"
+                                                Command="{Binding DataContext.Wled.RemoveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Host}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

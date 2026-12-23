@@ -81,6 +81,9 @@ internal sealed class StillPreviewCoordinator : IDisposable
     // that the flash went through reaches the UI thread a little after the flash started.
     public static TimeSpan StillAfterFlash { get; } = TimeSpan.FromMilliseconds(250);
 
+    // The longest that the engine shows the first LED and walks over the strip (FirstLedFlash).
+    private static readonly TimeSpan MaxFirstLedTime = TimeSpan.FromSeconds(15);
+
     // A preview that stands still gets one image at a time instead (RequestStill).
     public bool WantsFrames => _showsPreview() && !_motion.IsStill;
 
@@ -160,13 +163,19 @@ internal sealed class StillPreviewCoordinator : IDisposable
     public void FlashDevice(string deviceId)
     {
         CancelPendingFlash();
-        _session.Post(new FlashTarget(deviceId, ZoneIndex: null), api => api.FlashDeviceAsync(deviceId));
+        _session.Post(new FlashTarget(deviceId, ZoneIndex: null, PreviewViewModel.FlashTime), api => api.FlashDeviceAsync(deviceId));
+    }
+
+    public void ShowFirstLed(string deviceId)
+    {
+        CancelPendingFlash();
+        _session.Post(new FlashTarget(deviceId, ZoneIndex: null, MaxFirstLedTime), api => api.ShowFirstLedAsync(deviceId));
     }
 
     public void FlashZone(ZoneFlash flash)
     {
         CancelPendingFlash();
-        _session.Post(new FlashTarget(flash.DeviceId, flash.ZoneIndex), api => api.FlashZoneAsync(flash.DeviceId, flash.ZoneIndex));
+        _session.Post(new FlashTarget(flash.DeviceId, flash.ZoneIndex, PreviewViewModel.FlashTime), api => api.FlashZoneAsync(flash.DeviceId, flash.ZoneIndex));
     }
 
     // Only when it differs from what this connection told the engine last. Coming back sends the
@@ -281,7 +290,7 @@ internal sealed class StillPreviewCoordinator : IDisposable
             return;
         }
 
-        _stillsHeldUntil = _time.GetUtcNow() + PreviewViewModel.FlashTime + StillAfterFlash;
+        _stillsHeldUntil = _time.GetUtcNow() + flash.Duration + StillAfterFlash;
         if (_motion.IsStill)
         {
             _preview.MarkFlash(flash.DeviceId, flash.ZoneIndex);
@@ -290,5 +299,5 @@ internal sealed class StillPreviewCoordinator : IDisposable
 
     // The key of a flash in the queue, so OnCallSucceeded knows which flash went through; a null
     // ZoneIndex flashes the whole device.
-    private sealed record FlashTarget(string DeviceId, int? ZoneIndex);
+    private sealed record FlashTarget(string DeviceId, int? ZoneIndex, TimeSpan Duration);
 }

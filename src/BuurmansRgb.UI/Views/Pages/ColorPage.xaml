@@ -267,6 +267,23 @@
                                           Click="OnGoToDevicesClick" />
                     </StackPanel>
 
+                    <!-- Scherm on a WLED: the monitor it follows and where its LEDs sit around it. -->
+                    <StackPanel Visibility="{Binding ShowsScreenCard, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{StaticResource SubText}" Text="{x:Static res:Strings.ScreenHint}" />
+                        <WrapPanel>
+                            <ComboBox x:Name="MonitorChoice" Margin="0,12,12,0" MinWidth="280"
+                                      ItemsSource="{Binding Screen.Monitors}" SelectedItem="{Binding Screen.SelectedMonitor}" DisplayMemberPath="DisplayName"
+                                      AutomationProperties.Name="{x:Static res:Strings.ScreenMonitorLabel}" />
+                            <Button Margin="0,12,0,0" Style="{StaticResource SecondaryButton}" Content="{x:Static res:Strings.ScreenShowMonitorNumbers}"
+                                    ToolTip="{x:Static res:Strings.ScreenShowMonitorNumbersToolTip}" ToolTipService.ShowOnDisabled="True"
+                                    AutomationProperties.HelpText="{x:Static res:Strings.ScreenShowMonitorNumbersToolTip}" Command="{Binding Screen.ShowMonitorNumbersCommand}" />
+                        </WrapPanel>
+                        <TextBlock Margin="0,12,0,0" Style="{StaticResource Body}" FontWeight="Normal" Text="{Binding Screen.MissingMonitorText, NotifyOnTargetUpdated=True}"
+                                   Visibility="{Binding Screen.HasMissingMonitor, Converter={StaticResource BoolToVisibility}}"
+                                   AutomationProperties.LiveSetting="Polite" views:LiveRegion.AnnouncesUpdates="True" />
+                        <views:ScreenLayoutEditor x:Name="ScreenLayoutEditor" Margin="0,16,0,0" />
+                    </StackPanel>
+
                     <!-- Regenboog makes its own colors: nothing to mix, one sentence instead. -->
                     <TextBlock Style="{StaticResource Body}" FontWeight="Normal" Text="{Binding NoColorText}"
                                Visibility="{Binding ShowsNoColor, Converter={StaticResource BoolToVisibility}}" />

@@ -3,12 +3,12 @@ using BuurmansRgb.Core;
 namespace BuurmansRgb.Engine.Tests;
 
 // One device of three LEDs. SetLeds may come from the render loop's thread.
-internal sealed class RecordingDeviceProvider(string deviceId = RecordingDeviceProvider.DeviceId) : IDeviceProvider
+internal sealed class RecordingDeviceProvider(string deviceId = RecordingDeviceProvider.DeviceId, bool isWled = false) : IDeviceProvider
 {
     public const string DeviceId = "recording-device";
 
     private readonly IReadOnlyList<RgbDevice> _devices =
-        [new(deviceId, "Recording device", DeviceType.Other, [RgbZone.Fixed("Zone", 3)]) { Source = DeviceSource.Hardware }];
+        [new(deviceId, "Recording device", DeviceType.Other, [RgbZone.Fixed("Zone", 3)]) { Source = DeviceSource.Hardware, IsWled = isWled }];
 
     private readonly Lock _gate = new();
     private int _setLedsCount;

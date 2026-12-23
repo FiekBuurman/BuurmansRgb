@@ -32,8 +32,7 @@ internal static class SharedFileWriter
         List<SharedDevice>? sharedDevices = ids.Count > 0 ? [.. ids.Select(id => WriteDevice(id, lighting, devices, effects, shown))] : null;
         var file = new SharedFile
         {
-            // Version 2 only with a layer, so a version from before it reads a scene without one.
-            Version = sharedDevices?.Exists(device => device.Overlay is not null) == true ? SharedFormat.LayerVersion : SharedFormat.MinVersion,
+            Version = GetSceneVersion(global, sharedDevices),
             Kind = SharedFormat.SceneKind,
             Name = SharedFiles.ForSharing(scene.Name),
             Lighting = global,
@@ -41,6 +40,17 @@ internal static class SharedFileWriter
             OnlyDevices = scene.DeviceIds is { } only ? [.. only] : null,
         };
         return Serialize(file with { Effects = shown.Count > 0 ? [.. shown.Select(ToShared)] : null });
+    }
+
+    // The lowest version that holds the scene, so an older version reads any other.
+    private static int GetSceneVersion(SharedLighting global, IReadOnlyList<SharedDevice>? devices)
+    {
+        if (global.Effect == EffectIds.Screen || devices?.Any(device => device.Lighting?.Effect == EffectIds.Screen) == true)
+        {
+            return SharedFormat.ScreenVersion;
+        }
+
+        return devices?.Any(device => device.Overlay is not null) == true ? SharedFormat.LayerVersion : SharedFormat.MinVersion;
     }
 
     public static byte[] WriteEffect(CustomEffect effect)
@@ -100,8 +110,22 @@ internal static class SharedFileWriter
             EffectColors = lighting.EffectColors.Lists.Count == 0
                 ? null
                 : lighting.EffectColors.Lists.OrderBy(pair => pair.Key, StringComparer.Ordinal).ToDictionary(pair => pair.Key, pair => pair.Value.ToList(), StringComparer.Ordinal),
+            Screen = effectId == EffectIds.Screen && lighting.Screen is { } layout ? ToShared(layout) : null,
         };
     }
+
+    private static SharedScreenLayout ToShared(ScreenLayout layout) => new()
+    {
+        Top = layout.Leds?.Top,
+        Right = layout.Leds?.Right,
+        Bottom = layout.Leds?.Bottom,
+        Left = layout.Leds?.Left,
+        StartCorner = SharedFormat.WriteCorner(layout.StartCorner),
+        Clockwise = layout.IsClockwise,
+        BottomGap = layout.BottomGap,
+        Depth = layout.Depth,
+        Smoothing = layout.Smoothing,
+    };
 
     private static SharedEffect ToShared(CustomEffect effect) => new()
     {

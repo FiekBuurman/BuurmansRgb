@@ -31,6 +31,7 @@ public partial class App : Application
     private TextSizes? _textSizes;
     private SystemAnimationEffects? _animationEffects;
     private SystemProcessMeter? _processMeter;
+    private MonitorNumbers? _monitorNumbers;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -65,7 +66,8 @@ public partial class App : Application
         // The dialogs open over the window, so it comes first and gets its view model after.
         var window = new MainWindow();
         var dialogs = new WindowDialogs(window);
-        _viewModel = new MainViewModel(PipeEngineConnector.ForEngine(), appInfo: AppInfoViewModel.ForThisApp(ShellLauncher.Open), animationEffects: _animationEffects, processMeter: _processMeter, clipboard: SystemClipboard.Instance, fileDialogs: dialogs, confirmDialogs: dialogs);
+        _monitorNumbers = new MonitorNumbers();
+        _viewModel = new MainViewModel(PipeEngineConnector.ForEngine(), appInfo: AppInfoViewModel.ForThisApp(ShellLauncher.Open), animationEffects: _animationEffects, processMeter: _processMeter, clipboard: SystemClipboard.Instance, fileDialogs: dialogs, confirmDialogs: dialogs, wledDialogs: dialogs, monitorNumbers: _monitorNumbers, wledFinder: new MdnsWledFinder());
         window.DataContext = _viewModel;
         MainWindow = window;
         window.Show();
@@ -81,6 +83,7 @@ public partial class App : Application
         _exit?.Dispose();
         // Closes the pipe right away instead of leaving the engine to notice a dead process.
         _viewModel?.Dispose();
+        _monitorNumbers?.Dispose();
         _processMeter?.Dispose();
         _contrastTheme?.Dispose();
         _highContrast?.Dispose();

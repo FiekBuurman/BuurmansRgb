@@ -6,6 +6,7 @@ using BuurmansRgb.Engine.Power;
 using BuurmansRgb.Engine.Profiles;
 using BuurmansRgb.Engine.Programs;
 using BuurmansRgb.Engine.Settings;
+using BuurmansRgb.Providers.Wled;
 
 namespace BuurmansRgb.Engine.Ipc;
 
@@ -49,4 +50,8 @@ internal sealed record EngineServices
     public OtherRgbSoftwareCheck? OtherRgbSoftware { get; init; }
 
     public ISettingsTransfer? SettingsTransfer { get; init; }
+
+    public WledDeviceProvider? Wled { get; init; }
+
+    public IScreenFrameSource? ScreenFrames { get; init; }
 }

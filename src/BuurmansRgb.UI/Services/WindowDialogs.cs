@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using BuurmansRgb.Contracts;
 using BuurmansRgb.UI.Resources;
+using BuurmansRgb.UI.ViewModels;
 using BuurmansRgb.UI.Views;
 using Microsoft.Win32;
 
@@ -12,25 +13,27 @@ namespace BuurmansRgb.UI.Services;
 // opened the dialog, has it again, also when Windows gives the window back without it. The file
 // dialogs open where Windows opened them last, no folder of the user is set here. App makes it
 // with the window, before the view models.
-public sealed class WindowDialogs : IFileDialogs, IConfirmDialogs
+public sealed class WindowDialogs : IFileDialogs, IConfirmDialogs, IWledDialogs
 {
     private readonly Window _owner;
     private readonly Func<ConfirmDialog, bool> _ask;
     private readonly Func<FileDialog, Window, bool?> _showFile;
+    private readonly Action<Window> _show;
 
     public WindowDialogs(Window owner)
         : this(owner, dialog => dialog.Ask(), (dialog, window) => dialog.ShowDialog(window))
     {
     }
 
-    // ask and showFile show a dialog and wait for the answer; a test answers itself instead, so no
-    // dialog takes the focus of the desktop.
-    internal WindowDialogs(Window owner, Func<ConfirmDialog, bool> ask, Func<FileDialog, Window, bool?> showFile)
+    // ask, showFile and show show a dialog and wait for the answer or until it closes; a test
+    // answers itself instead, so no dialog takes the focus of the desktop.
+    internal WindowDialogs(Window owner, Func<ConfirmDialog, bool> ask, Func<FileDialog, Window, bool?> showFile, Action<Window>? show = null)
     {
         ArgumentNullException.ThrowIfNull(owner);
         _owner = owner;
         _ask = ask;
         _showFile = showFile;
+        _show = show ?? (window => window.ShowDialog());
     }
 
     // A deleted scene or own effect cannot come back, so the user confirms it; the focus starts on
@@ -42,6 +45,13 @@ public sealed class WindowDialogs : IFileDialogs, IConfirmDialogs
     public bool ConfirmDeleteCustomEffect(string name) => Ask(ConfirmDialog.ForCustomEffect(_owner, name));
 
     public bool ConfirmRestore(string fileName) => Ask(ConfirmDialog.ForRestore(_owner, fileName));
+
+    public void ShowAddWled(WledAddViewModel add) =>
+        ReturningFocus(() =>
+        {
+            _show(new WledAddDialog(add) { Owner = _owner });
+            return true;
+        });
 
     public string? ChooseBackupToSave(string suggestedName) => Choose(new SaveFileDialog
     {

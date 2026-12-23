@@ -22,6 +22,8 @@ public static class EffectIds
 
     public const string PerLed = "per-led";
 
+    public const string Screen = "screen";
+
     // The effects that move, so their speed matters (EffectTraits.IsAnimated). EffectCatalogTests
     // keeps this in line with the effects themselves.
     public static bool IsAnimated(string? effectId) => EffectTraits.Of(effectId).IsAnimated;

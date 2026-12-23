@@ -36,6 +36,7 @@ internal sealed partial class LightingController
                 var changed = framesPerSecond != _framesPerSecond;
                 _framesPerSecond = framesPerSecond;
                 _animation.Period = FramePeriodLocked;
+                FollowScreensLocked();
                 return changed;
             },
             () => FramesPerSecondChanged?.Invoke(this, EventArgs.Empty));

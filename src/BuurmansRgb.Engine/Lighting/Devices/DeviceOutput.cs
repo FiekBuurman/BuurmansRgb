@@ -27,7 +27,7 @@ internal sealed class DeviceOutput(IDeviceProvider provider, RgbDevice device, E
     private int? _direction;
     private double[]? _positions;
     private double[]? _imagePositions;
-    private DeviceFlash? _flash;
+    private IDeviceFlash? _flash;
     private ZoneCountRun? _count;
     private int _countFirstLed;
     private int _countLedCount;
@@ -115,10 +115,9 @@ internal sealed class DeviceOutput(IDeviceProvider provider, RgbDevice device, E
         }
     }
 
-    // From time on, the renders show the flash over the effect on the LEDs firstLed to
-    // firstLed + ledCount, such as one zone; the other LEDs keep showing the effect, and the
-    // lighting itself stays.
-    public void StartFlash(TimeSpan time, int firstLed, int ledCount) => _flash = new DeviceFlash(time, firstLed, ledCount);
+    // From now on, the renders show the flash over the effect until it is over; the lighting itself
+    // stays.
+    public void StartFlash(IDeviceFlash flash) => _flash = flash;
 
     public void StopFlash() => _flash = null;
 
@@ -169,7 +168,7 @@ internal sealed class DeviceOutput(IDeviceProvider provider, RgbDevice device, E
             }
             else
             {
-                leds.Slice(flash.FirstLed, flash.LedCount).Fill(flash.ColorAt(time));
+                flash.Render(leds, time);
             }
         }
     }

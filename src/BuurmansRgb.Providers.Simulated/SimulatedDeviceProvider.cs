@@ -95,6 +95,8 @@ public sealed class SimulatedDeviceProvider : IResizableDeviceProvider, IRescann
             Fixed("Left ear cup", Strings.ZoneLeftEarCup, 1),
             Fixed("Right ear cup", Strings.ZoneRightEarCup, 1),
         ]),
+
+        Simulated("simulated-wled", Strings.WledName, DeviceType.LedStrip, [Fixed("Strip", Strings.ZoneStrip, 100)]) with { IsWled = true },
     ];
 
     private readonly Lock _gate = new();

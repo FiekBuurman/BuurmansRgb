@@ -197,8 +197,18 @@ public sealed class SharedFileReaderTests
     public void Read_NotAFileOfTheApp_IsNotShared(string json) =>
         Assert.Equal(ShareImportOutcome.NotShared, SharedFileReader.Read(Bytes(json)).Outcome);
 
+    [Fact]
+    public void Read_ScreenWithoutLayout_ShowsTheDefaultLayout()
+    {
+        var content = SharedFileReader.Read(Bytes("""{ "version": 3, "kind": "scene", "name": "Film", "lighting": { "color": "#FF0000", "brightness": 1, "effect": "screen" } }"""));
+
+        Assert.Equal(ShareImportOutcome.Imported, content.Outcome);
+        Assert.Equal(EffectIds.Screen, content.Scene!.Lighting.Global.EffectId);
+        Assert.Null(content.Scene.Lighting.Global.Screen);
+    }
+
     [Theory]
-    [InlineData(3)]
+    [InlineData(4)]
     [InlineData(100)]
     public void Read_NewerVersion_SaysSo(int version)
     {
@@ -250,6 +260,10 @@ public sealed class SharedFileReaderTests
         { "loop without spread", root => DeviceLighting(root)["colorLoop"]!.AsObject().Remove("spread") },
         { "own colors of static", root => DeviceLighting(root)["effectColors"] = new JsonObject { ["static"] = new JsonArray("#FF0000") } },
         { "own colors empty", root => DeviceLighting(root)["effectColors"] = new JsonObject { ["comet"] = new JsonArray() } },
+        { "screen depth out of range", root => DeviceLighting(root)["screen"] = new JsonObject { ["depth"] = 0 } },
+        { "screen with too many LEDs", root => DeviceLighting(root)["screen"] = new JsonObject { ["top"] = ScreenLedCounts.MaximumPerSide + 1 } },
+        { "screen with an unknown corner", root => DeviceLighting(root)["screen"] = new JsonObject { ["startCorner"] = "middle" } },
+        { "screen not an object", root => DeviceLighting(root)["screen"] = "left" },
         { "device without id", root => Device(root).Remove("id") },
         { "device with an empty id", root => Device(root)["id"] = string.Empty },
         { "device id with a line break", root => Device(root)["id"] = "a\nb" },

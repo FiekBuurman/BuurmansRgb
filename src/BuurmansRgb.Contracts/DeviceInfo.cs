@@ -20,6 +20,8 @@ public sealed record DeviceInfo(string Id, string Name, DeviceType Type, int Led
     // not know it.
     public bool ZonesAlike { get; init; }
 
+    public bool IsWled { get; init; }
+
     public static DeviceInfo From(RgbDevice device, bool zonesAlike = false) =>
         new(device.Id, device.Name, device.Type, device.LedCount, device.Zones)
         {
@@ -27,6 +29,7 @@ public sealed record DeviceInfo(string Id, string Name, DeviceType Type, int Led
             Location = device.Location,
             HasDirectMode = device.HasDirectMode,
             ZonesAlike = zonesAlike,
+            IsWled = device.IsWled,
         };
 
     public bool Equals(DeviceInfo? other) =>
@@ -39,6 +42,7 @@ public sealed record DeviceInfo(string Id, string Name, DeviceType Type, int Led
         && Location == other.Location
         && HasDirectMode == other.HasDirectMode
         && ZonesAlike == other.ZonesAlike
+        && IsWled == other.IsWled
         && Zones.SequenceEqual(other.Zones);
 
     public override int GetHashCode() => HashCode.Combine(Id, Name, Type, LedCount, Source, Location, Zones.Count);

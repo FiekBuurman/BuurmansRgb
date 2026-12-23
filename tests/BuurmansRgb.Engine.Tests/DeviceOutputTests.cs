@@ -196,7 +196,7 @@ public sealed class DeviceOutputTests
     {
         var output = OutputFor(RgbZone.Fixed("Logo", 1), RgbZone.Fixed("Side", 4));
         output.Show(new IndexEffect(), 1.0, EffectSpeed.Default, zonesAlike: true);
-        output.StartFlash(TimeSpan.Zero, firstLed: 0, ledCount: 1);
+        output.StartFlash(new DeviceFlash(TimeSpan.Zero, firstLed: 0, ledCount: 1));
 
         output.Render(TimeSpan.Zero);
 

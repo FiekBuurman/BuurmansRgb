@@ -282,8 +282,29 @@ internal static class SharedFileReader
             EffectColors = effectColors,
             On = lighting.On ?? true,
             Direction = lighting.Direction,
+            Screen = lighting.Screen is { } screen ? ReadScreenLayout(screen) : null,
         };
     }
+
+    private static ScreenLayout ReadScreenLayout(SharedScreenLayout shared)
+    {
+        var hasSides = (shared.Top ?? shared.Right ?? shared.Bottom ?? shared.Left) is not null;
+        var layout = new ScreenLayout
+        {
+            Leds = hasSides ? new ScreenLedCounts(shared.Top ?? 0, shared.Right ?? 0, shared.Bottom ?? 0, shared.Left ?? 0) : null,
+            StartCorner = shared.StartCorner is { } corner ? ReadCorner(corner) : ScreenLayout.Default.StartCorner,
+            IsClockwise = shared.Clockwise ?? ScreenLayout.Default.IsClockwise,
+            BottomGap = shared.BottomGap ?? 0,
+            Depth = shared.Depth ?? ScreenLayout.DefaultDepth,
+            Smoothing = shared.Smoothing ?? ScreenLayout.DefaultSmoothing,
+        };
+        Check(layout.IsValid, "a screen layout with a value outside its range");
+        return layout;
+    }
+
+    private static ScreenCorner ReadCorner(string name) =>
+        Enum.GetValues<ScreenCorner>().Cast<ScreenCorner?>().FirstOrDefault(corner => SharedFormat.WriteCorner(corner!.Value) == name)
+        ?? throw new InvalidShareException($"a corner of {name.Length} characters is not known");
 
     // Each a device of the file, once; a list without any would be a scene that does nothing.
     private static List<string>? ReadOnlyDevices(List<string>? onlyDevices, List<SharedDeviceRef> devices)

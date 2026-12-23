@@ -37,6 +37,7 @@ public sealed class MainViewModelDeviceColorTests
     [InlineData(EffectIds.Scanner, false)]
     [InlineData(EffectIds.Fire, false)]
     [InlineData(EffectIds.PerLed, false)]
+    [InlineData(EffectIds.Screen, true)]
     [InlineData("custom:disco", false)]
     public async Task SwitchEffect_SaysWhetherTheColorIsUsed(string effectId, bool unused)
     {

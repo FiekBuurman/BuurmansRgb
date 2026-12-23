@@ -158,6 +158,8 @@ public sealed partial class FakeEngineApi : IEngineApi
 
     public Task FlashZoneAsync(string deviceId, int zoneIndex, CancellationToken ct = default) => Record($"flash {deviceId} zone {zoneIndex}");
 
+    public Task ShowFirstLedAsync(string deviceId, CancellationToken ct = default) => Record($"first-led {deviceId}");
+
     // When set, a rescan answers once this task completes, like an engine that waits for OpenRGB.
     public Task? RescanGate { get; set; }
 

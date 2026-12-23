@@ -23,10 +23,16 @@ internal sealed partial class LightingController
     // to blink, but still ends the flash before.
     public void FlashZone(string deviceId, int zoneIndex) => StartFlash(deviceId, zoneIndex);
 
+    public void ShowFirstLed(string deviceId) =>
+        StartFlash(deviceId, zoneIndex: null, static (time, _, count) => new FirstLedFlash(time, count));
+
     // Flash and FlashZone: a null zoneIndex flashes the whole device. Without LEDs to blink, of
     // the zone or the device, no flash starts, but the request still replaces the one before, as
     // it did before zones could flash: that one ends with the own colors.
-    private void StartFlash(string deviceId, int? zoneIndex)
+    private void StartFlash(string deviceId, int? zoneIndex) =>
+        StartFlash(deviceId, zoneIndex, static (time, first, count) => new DeviceFlash(time, first, count));
+
+    private void StartFlash(string deviceId, int? zoneIndex, Func<TimeSpan, int, int, IDeviceFlash> create)
     {
         var rendered = false;
         lock (_gate)
@@ -55,7 +61,7 @@ internal sealed partial class LightingController
             {
                 StopFlashesLocked(except: output);
                 var time = EffectTime;
-                output.StartFlash(time, first, count);
+                output.StartFlash(create(time, first, count));
                 output.Render(time);
                 output.Send();
                 _sequence++;

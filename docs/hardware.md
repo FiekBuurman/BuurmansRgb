@@ -85,6 +85,23 @@ Handig om bij "Opmerkingen" te noteren:
   of "Zones gelijk" er op de echte LED's goed uitziet;
 - een headset die OpenRGB niet kent: "niet ondersteund door OpenRGB".
 
+## WLED
+
+Twee monitoren hebben elk een LED-strip met een eigen WLED. Het ESP32-S3-bordje op COM6 (zie
+boven, "mogelijk de ATOM S3 Lite met WLED") is er vermoedelijk één van. BuurmansRgb stuurt ze
+over het netwerk (DNRGB op UDP-poort 21324), niet via USB of OpenRGB; zie "WLED" in de
+handleiding. Nog in te vullen na de eerste test met de echte WLED's:
+
+| Monitor | Naam in WLED | Adres (IP of hostnaam) | MAC | LED's | WLED-versie | Opmerkingen |
+| --- | --- | --- | --- | --- | --- | --- |
+| Links | … | … | … | … | … | … |
+| Rechts | … | … | … | … | … | … |
+
+**Handtest helderheid** (stap 8 van "WLED" in `docs/ontwikkelaars.md`): helderheid in WLED op
+50 %, in BuurmansRgb wit op 100 %. Resultaat: nog niet getest (vol of half). Is het half, dan
+stuurt BuurmansRgb later ook `bri` naar `/json/state` (besluiten V13 en V17 in
+`docs/bouwplan.md`).
+
 ## Fabrikantsoftware die uit moet
 
 Op de pc thuis staan vier RGB-programma's. Regelen er twee hetzelfde apparaat, dan flikkert

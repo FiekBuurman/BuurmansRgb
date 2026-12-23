@@ -48,6 +48,9 @@ public sealed record EffectTraits(bool IsAnimated, bool UsesDeviceColor, bool Ta
         [EffectIds.Scanner] = new(IsAnimated: true, UsesDeviceColor: true, TakesColorList: true, DefaultColors: null, Direction: DirectionUse.Never),
         [EffectIds.Fire] = new(IsAnimated: true, UsesDeviceColor: false, TakesColorList: true, DefaultColors: EffectColors.DefaultFire, Direction: DirectionUse.Never),
         [EffectIds.PerLed] = new(IsAnimated: false, UsesDeviceColor: true, TakesColorList: false, DefaultColors: null, Direction: DirectionUse.Never),
+
+        // It follows the monitor at the real speed, so no speed to set.
+        [EffectIds.Screen] = new(IsAnimated: false, UsesDeviceColor: false, TakesColorList: false, DefaultColors: null, Direction: DirectionUse.Never),
     };
 
     // The effects the app knows, in the order the settings app lists them.

@@ -33,6 +33,7 @@
     <File Path="tests/Shared/TestCancellation.cs" />
     <File Path="tests/Shared/TestColors.cs" />
   </Folder>
+  <Project Path="src/BuurmansRgb.Capture/BuurmansRgb.Capture.csproj" />
   <Project Path="src/BuurmansRgb.Contracts/BuurmansRgb.Contracts.csproj" />
   <Project Path="src/BuurmansRgb.Core/BuurmansRgb.Core.csproj" />
   <Project Path="src/BuurmansRgb.Effects/BuurmansRgb.Effects.csproj" />
@@ -40,6 +41,8 @@
   <Project Path="src/BuurmansRgb.Platform/BuurmansRgb.Platform.csproj" />
   <Project Path="src/BuurmansRgb.Providers.OpenRgb/BuurmansRgb.Providers.OpenRgb.csproj" />
   <Project Path="src/BuurmansRgb.Providers.Simulated/BuurmansRgb.Providers.Simulated.csproj" />
+  <Project Path="src/BuurmansRgb.Providers.Wled/BuurmansRgb.Providers.Wled.csproj" />
+  <Project Path="src/BuurmansRgb.Screen/BuurmansRgb.Screen.csproj" />
   <Project Path="src/BuurmansRgb.UI/BuurmansRgb.UI.csproj" />
   <Project Path="tests/BuurmansRgb.Contracts.Testing/BuurmansRgb.Contracts.Testing.csproj" />
   <Project Path="tests/BuurmansRgb.Contracts.Tests/BuurmansRgb.Contracts.Tests.csproj" />
@@ -50,5 +53,8 @@
   <Project Path="tests/BuurmansRgb.Providers.OpenRgb.Testing/BuurmansRgb.Providers.OpenRgb.Testing.csproj" />
   <Project Path="tests/BuurmansRgb.Providers.OpenRgb.Tests/BuurmansRgb.Providers.OpenRgb.Tests.csproj" />
   <Project Path="tests/BuurmansRgb.Providers.Simulated.Tests/BuurmansRgb.Providers.Simulated.Tests.csproj" />
+  <Project Path="tests/BuurmansRgb.Providers.Wled.Testing/BuurmansRgb.Providers.Wled.Testing.csproj" />
+  <Project Path="tests/BuurmansRgb.Providers.Wled.Tests/BuurmansRgb.Providers.Wled.Tests.csproj" />
+  <Project Path="tests/BuurmansRgb.Screen.Tests/BuurmansRgb.Screen.Tests.csproj" />
   <Project Path="tests/BuurmansRgb.UI.Tests/BuurmansRgb.UI.Tests.csproj" />
 </Solution>

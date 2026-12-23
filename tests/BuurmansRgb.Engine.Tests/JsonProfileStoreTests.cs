@@ -40,6 +40,17 @@ public sealed class JsonProfileStoreTests : IDisposable
     }
 
     [Fact]
+    public void Save_ThenLoad_RoundTripsTheScreenLayout()
+    {
+        var layout = new ScreenLayout { MonitorId = "monitor-2", MonitorName = "Rechts", Leds = new ScreenLedCounts(30, 17, 30, 17), Depth = 15 };
+        var lighting = WithDevices(StaticLighting(Orange), new Dictionary<string, DeviceLighting> { ["wled"] = StaticLighting(Red) with { EffectId = EffectIds.Screen, Screen = layout } });
+
+        _store.Save([new Profile("Film", lighting)]);
+
+        Assert.Equal(lighting.Devices["wled"], Assert.Single(_store.Load()).Lighting.Devices["wled"]);
+    }
+
+    [Fact]
     public void Save_ThenLoad_RoundTripsTwelveColors()
     {
         var lighting = Uniform(new DeviceLighting(Orange, 1.0, EffectIds.ColorLoop)

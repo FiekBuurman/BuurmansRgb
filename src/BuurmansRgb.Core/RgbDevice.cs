@@ -4,6 +4,8 @@ namespace BuurmansRgb.Core;
 
 public sealed record RgbDevice(string Id, string Name, DeviceType Type, IReadOnlyList<RgbZone> Zones, int LedCount)
 {
+    public const string WledIdPrefix = "wled:";
+
     public RgbDevice(string id, string name, DeviceType type, IReadOnlyList<RgbZone> zones)
         : this(id, name, type, zones, zones.Sum(zone => zone.LedCount))
     {
@@ -18,6 +20,8 @@ public sealed record RgbDevice(string Id, string Name, DeviceType Type, IReadOnl
     // OpenRGB device without a "Direct" or "Custom" mode: it gets the colors, but may keep showing
     // an effect of its own.
     public bool HasDirectMode { get; init; } = true;
+
+    public bool IsWled { get; init; }
 
     public RgbZone GetZone(int zoneIndex)
     {
