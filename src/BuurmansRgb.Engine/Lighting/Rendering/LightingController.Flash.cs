@@ -55,7 +55,7 @@ internal sealed partial class LightingController
             {
                 StopFlashesLocked(except: output);
                 var time = EffectTime;
-                output.StartFlash(time, first, count);
+                output.StartFlash(new DeviceFlash(time, first, count));
                 output.Render(time);
                 output.Send();
                 _sequence++;
