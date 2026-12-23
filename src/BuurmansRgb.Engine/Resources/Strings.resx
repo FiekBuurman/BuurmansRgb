@@ -208,4 +208,12 @@
     <value>Gamen</value>
     <comment>Een scène die een nieuwe installatie meekrijgt: Komeet in fel rood en fel blauw.</comment>
   </data>
+  <data name="ScreenMonitorBuiltIn" xml:space="preserve">
+    <value>Ingebouwd scherm</value>
+    <comment>Naam van het scherm van een laptop, als Windows er geen naam voor geeft.</comment>
+  </data>
+  <data name="ScreenMonitorUnnamed" xml:space="preserve">
+    <value>Monitor</value>
+    <comment>Naam van een monitor waarvoor Windows geen naam geeft.</comment>
+  </data>
 </root>
