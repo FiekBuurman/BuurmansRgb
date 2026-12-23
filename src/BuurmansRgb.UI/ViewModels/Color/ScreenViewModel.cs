@@ -4,6 +4,7 @@ using BuurmansRgb.Core;
 using BuurmansRgb.UI.Resources;
 using BuurmansRgb.UI.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace BuurmansRgb.UI.ViewModels;
 
@@ -16,6 +17,7 @@ public sealed partial class ScreenViewModel : ObservableObject
     internal const string ReloadCall = "screen-monitors-reload";
 
     private readonly EngineSession _session;
+    private readonly IMonitorNumbers _numbers;
     private readonly ReentrancyGuard _syncing = new();
 
     // Null until the engine told them, so no monitor is called missing before.
@@ -24,9 +26,10 @@ public sealed partial class ScreenViewModel : ObservableObject
     // Counts ScreenMonitorsChanged, so the list read while connecting does not replace a newer one.
     private int _changes;
 
-    internal ScreenViewModel(EngineSession session)
+    internal ScreenViewModel(EngineSession session, IMonitorNumbers? numbers = null)
     {
         _session = session;
+        _numbers = numbers ?? NoMonitorNumbers.Instance;
         Editor = new ScreenLayoutEditorViewModel();
         Editor.LayoutChanged += (_, layout) => LayoutChanged?.Invoke(this, layout);
         ShowMonitors();
@@ -49,6 +52,8 @@ public sealed partial class ScreenViewModel : ObservableObject
     public bool HasMissingMonitor => MissingMonitorText is not null;
 
     private ScreenLayout Layout => Editor.Layout;
+
+    private bool HasConnectedMonitors => _connected is { Count: > 0 };
 
     internal async Task LoadAsync(IEngineApi api)
     {
@@ -89,6 +94,10 @@ public sealed partial class ScreenViewModel : ObservableObject
         ShowMonitors();
     }
 
+    // The same numbers as in the names of the choice.
+    [RelayCommand(CanExecute = nameof(HasConnectedMonitors))]
+    private void ShowMonitorNumbers() => _numbers.Show([.. (_connected ?? []).Select(monitor => monitor.Id)]);
+
     partial void OnSelectedMonitorChanged(MonitorOption? value)
     {
         if (_syncing.IsActive || value is null || value.Id == Layout.MonitorId)
@@ -103,6 +112,7 @@ public sealed partial class ScreenViewModel : ObservableObject
     private void ShowConnected(IReadOnlyList<ScreenMonitor>? monitors)
     {
         _connected = monitors;
+        ShowMonitorNumbersCommand.NotifyCanExecuteChanged();
         ShowMonitors();
     }
 
@@ -129,12 +139,14 @@ public sealed partial class ScreenViewModel : ObservableObject
     // A chosen monitor that is not in the list has an option too, so the choice is never empty.
     private List<MonitorOption> OptionsNow()
     {
-        var connected = _connected ?? [];
-        var main = connected.FirstOrDefault(monitor => monitor.IsMain);
+        var connected = (_connected ?? [])
+            .Select((monitor, index) => (Monitor: monitor, NumberedName: UiText.Format(Strings.ScreenMonitorNumbered, index + 1, monitor.Name)))
+            .ToList();
+        var main = connected.Find(option => option.Monitor.IsMain).NumberedName;
         List<MonitorOption> options =
         [
-            new(ScreenMonitor.MainId, null, main is null ? Strings.ScreenMonitorMain : UiText.Format(Strings.ScreenMonitorMainNamed, main.Name)),
-            .. connected.Select(monitor => new MonitorOption(monitor.Id, monitor.Name, monitor.Name)),
+            new(ScreenMonitor.MainId, null, main is null ? Strings.ScreenMonitorMain : UiText.Format(Strings.ScreenMonitorMainNamed, main)),
+            .. connected.Select(option => new MonitorOption(option.Monitor.Id, option.Monitor.Name, option.NumberedName)),
         ];
         if (!options.Exists(option => option.Id == Layout.MonitorId))
         {

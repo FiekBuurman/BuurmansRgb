@@ -85,7 +85,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // fileDialogs and confirmDialogs are the dialogs of the window (WindowDialogs in App); without
     // them (NoDialogs) no file is chosen and a scene or own effect goes without a question, so a
     // test never opens a dialog. wledDialogs opens the window of "WLED toevoegen" in the same way.
-    public MainViewModel(IEngineConnector connector, TimeProvider? time = null, Func<Task<IReadOnlyList<RunningProgram>>>? findPrograms = null, AppInfoViewModel? appInfo = null, IAnimationEffects? animationEffects = null, IProcessMeter? processMeter = null, IClipboard? clipboard = null, IFileDialogs? fileDialogs = null, IConfirmDialogs? confirmDialogs = null, IWledDialogs? wledDialogs = null)
+    // monitorNumbers puts the numbers of "Monitoren herkennen" on the screens (MonitorNumbers in
+    // App); without it (NoMonitorNumbers) nothing shows, so a test never covers a screen.
+    public MainViewModel(IEngineConnector connector, TimeProvider? time = null, Func<Task<IReadOnlyList<RunningProgram>>>? findPrograms = null, AppInfoViewModel? appInfo = null, IAnimationEffects? animationEffects = null, IProcessMeter? processMeter = null, IClipboard? clipboard = null, IFileDialogs? fileDialogs = null, IConfirmDialogs? confirmDialogs = null, IWledDialogs? wledDialogs = null, IMonitorNumbers? monitorNumbers = null)
     {
         _connector = connector;
         _ui = new UiThread();
@@ -116,7 +118,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         EngineUsage = new EngineUsageViewModel(processMeter ?? NoProcessMeter.Instance, time);
         Profiles = new ProfilesViewModel(findPrograms, fileDialogs, confirmDialogs);
         Wled = new WledDevicesViewModel(_session, wledDialogs);
-        Screen = new ScreenViewModel(_session);
+        Screen = new ScreenViewModel(_session, monitorNumbers);
         Screen.LayoutChanged += (_, layout) => SendScreenLayout(layout);
         Screen.Editor.FirstLedRequested += (_, _) => ShowFirstLed();
         _time = time ?? TimeProvider.System;

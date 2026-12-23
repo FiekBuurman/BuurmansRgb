@@ -8,3 +8,6 @@ SetInformationJobObject
 AssignProcessToJobObject
 JOBOBJECT_EXTENDED_LIMIT_INFORMATION
 CloseHandle
+EnumDisplaySettings
+SetThreadDpiAwarenessContext
+DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2

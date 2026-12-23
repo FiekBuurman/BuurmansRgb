@@ -55,8 +55,8 @@ public sealed class MainViewModelScreenTests
         Assert.Equal("Welke monitor", viewModel.ColorCardHeader);
         Assert.True(viewModel.ShowsScreenCard);
         Assert.False(viewModel.ShowsMixer);
-        Assert.Equal(["Hoofdmonitor (Dell)", "Dell", "LG"], viewModel.Screen.Monitors.Select(monitor => monitor.DisplayName));
-        Assert.Equal("LG", viewModel.Screen.SelectedMonitor?.DisplayName);
+        Assert.Equal(["Hoofdmonitor (1. Dell)", "1. Dell", "2. LG"], viewModel.Screen.Monitors.Select(monitor => monitor.DisplayName));
+        Assert.Equal("2. LG", viewModel.Screen.SelectedMonitor?.DisplayName);
         Assert.False(viewModel.Screen.HasMissingMonitor);
     }
 
@@ -67,7 +67,7 @@ public sealed class MainViewModelScreenTests
 
         Choose(viewModel, WledId);
 
-        Assert.Equal("Hoofdmonitor (Dell)", viewModel.Screen.SelectedMonitor?.DisplayName);
+        Assert.Equal("Hoofdmonitor (1. Dell)", viewModel.Screen.SelectedMonitor?.DisplayName);
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class MainViewModelScreenTests
         Api.RaiseScreenMonitorsChanged();
 
         Assert.False(viewModel.Screen.HasMissingMonitor);
-        Assert.Equal("LG", viewModel.Screen.SelectedMonitor?.DisplayName);
+        Assert.Equal("2. LG", viewModel.Screen.SelectedMonitor?.DisplayName);
     }
 
     // An engine from before Scherm: connecting still works, and no monitor is called missing.

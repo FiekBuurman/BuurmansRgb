@@ -1824,6 +1824,16 @@
     <value>Hoofdmonitor ({0})</value>
     <comment>{0} is de naam van de monitor die nu de hoofdmonitor is.</comment>
   </data>
+  <data name="ScreenMonitorNumbered" xml:space="preserve">
+    <value>{0}. {1}</value>
+    <comment>{0} = number of "Monitoren herkennen", {1} = name of the monitor</comment>
+  </data>
+  <data name="ScreenShowMonitorNumbers" xml:space="preserve">
+    <value>Monitoren herkennen</value>
+  </data>
+  <data name="ScreenShowMonitorNumbersToolTip" xml:space="preserve">
+    <value>Zet een paar tellen een groot nummer op elke monitor. Hetzelfde nummer staat voor de naam in de lijst.</value>
+  </data>
   <data name="ScreenMonitorUnknown" xml:space="preserve">
     <value>Onbekende monitor</value>
     <comment>Een gekozen monitor die er niet is en waarvan de naam niet bewaard is.</comment>
