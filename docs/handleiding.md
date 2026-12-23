@@ -573,7 +573,9 @@ Onder de tegels staat van het gekozen effect een korte zin; hier staat precies w
     volledig scherm hoort het ook vanzelf verder te gaan.
   - **Wat niet werkt:** beschermde video (Netflix en andere streamingdiensten) ziet BuurmansRgb
     vaak als zwart, dus dan gaat de strip uit. Bij een monitor in HDR-stand kunnen de kleuren flets
-    of te fel zijn. Zwarte balken om een film tellen mee als zwart.
+    of te fel zijn. Zwarte balken om een film tellen mee als zwart. Dupliceer je je schermen
+    (Win+P), dan kan de strip van de ene monitor stil blijven staan of zwart blijven als een andere
+    WLED de andere monitor volgt; kies dan voor beide dezelfde monitor (niet getest).
   - **Privacy:** de beelden blijven in het geheugen van je pc. Ze worden tot zo'n 60 × 33
     beeldpunten verkleind en nooit bewaard of in het logbestand gezet; over het netwerk gaan alleen
     de kleuren van de LED's, naar je WLED.
@@ -2403,8 +2405,12 @@ tray-menu of bij Instellingen in de app.
 - Volgt een WLED met Scherm zijn monitor niet, zoek dan in `engine.log` op "capture process" en
   "Monitor". Je ziet daar of het opnemen startte of stopte, welke monitor welk nummer heeft, wanneer
   het eerste beeld kwam en welke fout Windows gaf, bijv. "Monitor 1: OpenDuplication failed with
-  E_ACCESSDENIED (0x80070005)." Blijft een fout terugkomen, dan stopt het log daar hooguit een uur
-  mee, zodat het niet volloopt. Het beeld zelf en de kleuren staan er nooit in.
+  E_ACCESSDENIED (0x80070005)." Werkt het weer, dan volgt "Monitor 1: images come in ...", met
+  hoe lang het duurde. Tijdens een UAC-vraag kan er ook "FindMonitor failed with
+  DXGI_ERROR_NOT_FOUND" staan: de monitor is dan niet weg. Gaat de opname heel vaak weg en terug,
+  dan laat het log na 200 fouten per monitor de nieuwe fouten de rest van het uur weg, zodat het
+  niet volloopt; dat de opname terug is, staat er altijd. Het beeld zelf en de kleuren staan er
+  nooit in.
 - Verwijderen van BuurmansRgb met "instellingen ook weg" haalt ook de logbestanden weg, alleen
   die van jou: andere gebruikers op de pc houden hun `%AppData%\BuurmansRgb` (zie "Verwijderen"
   in [installatie.md](installatie.md#verwijderen)).

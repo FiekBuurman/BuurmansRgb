@@ -265,6 +265,13 @@ uitbreidingen in `docs/bouwplan.md`.
   - Een opnameproces dat leeft maar vastzit in het stuurprogramma van de videokaart: voor de engine
     lijkt dat op een stil scherm, dus de strip houdt zijn laatste kleur tot Scherm uit en aan gaat.
     Komt het voor, laat het proces dan af en toe een levensteken sturen
+  - Gespiegelde monitoren (Win+P, Dupliceren) hebben twee apparaatpaden maar één uitvoer, en
+    Windows staat per proces één opname per uitvoer toe: volgen twee WLED's elk een van beide,
+    dan blijft er waarschijnlijk één opname falen met `E_INVALIDARG`, zonder melding in de app
+    (niet met spiegelen zelf getest). Eén opname per uitvoer delen
+  - Kan het opnameproces de monitoren niet uitlezen (mogelijk bij een UAC-vraag), dan staat er
+    "FindMonitor failed with DXGI_ERROR_NOT_FOUND" in `engine.log`. Geef dan een eigen fout
+    (`E_ACCESSDENIED`, met de wachttijd van 2 s) in plaats van "monitor niet gevonden"
 - Na de WLED-koppeling (deel 1, `wled-koppeling`):
   - De statusregel rechtsboven op Apparaten zegt "Nog geen echte apparaten gevonden" over
     OpenRGB, ook als er WLED's zijn; een tekst die WLED's meetelt of alleen over OpenRGB gaat
