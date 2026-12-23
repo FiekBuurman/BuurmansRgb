@@ -940,9 +940,9 @@ toont de LED-kleuren rond de rechthoek, nooit het schermbeeld zelf.
 
 Gebouwd op de branch `schermsync-indeling` en getest zonder echte strip:
 
-- **100 ms:** gemeten met de echte engine en een nep-WLED op dezelfde pc, van de aanroep van de app
-  tot het pakket met de nieuwe kleuren: mediaan ongeveer 31 ms, hoogste 47 ms (27 wijzigingen). De
-  wifi en de WLED zelf komen daar thuis nog bij.
+- **100 ms:** gemeten met de echte engine en een nep-WLED op dezelfde pc, van de aanroep in de
+  engine tot het pakket met de nieuwe kleuren: mediaan ongeveer 31 ms, hoogste 47 ms (27
+  wijzigingen). De weg van de app naar de engine, de wifi en de WLED zelf komen daar thuis nog bij.
 - **Toetsenbord en schermlezer:** nagekeken via Tab, de pijltjes en UI Automation in de tests, niet
   met Verteller zelf beluisterd.
 

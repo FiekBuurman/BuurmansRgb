@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 using BuurmansRgb.Core;
 using BuurmansRgb.UI.Views;
 
@@ -43,4 +44,43 @@ public sealed class ScreenLayoutViewTests
         Assert.Equal(480, view.DesiredSize.Width);
         Assert.Equal(291, view.DesiredSize.Height);
     });
+
+    [Fact]
+    public void Render_WhenMorePlacesThanColors_DrawsOpenCirclesAndARingAroundTheFirstLed() => Sta.Run(() =>
+    {
+        // Arrange
+        var places = (ScreenLayout.Default with { Leds = new(1, 1, 1, 1) }).PlaceLeds(4);
+        var view = new ScreenLayoutView
+        {
+            Places = places,
+            Colors = [Red, RgbColor.Black, Blue],
+            MonitorBrush = Brushes.DimGray,
+            LineBrush = Brushes.Silver,
+            FirstLedBrush = Brushes.White,
+            OffBrush = Brushes.DarkSlateGray,
+        };
+
+        // Act
+        view.Measure(new Size(480, 291));
+        view.Arrange(new Rect(0, 0, 480, 291));
+        var drawings = LedDrawings.Of(view);
+
+        // Assert
+        Assert.Equal(1 + 4 + 1, drawings.Count);
+        Assert.Equal((Brushes.DimGray.Color, Brushes.Silver.Color), LookOf(drawings[0]));
+        Assert.Equal((Color.FromRgb(255, 0, 0), null), LookOf(drawings[1]));
+        Assert.Equal((Brushes.DarkSlateGray.Color, Brushes.Silver.Color), LookOf(drawings[2]));
+        Assert.Equal((Color.FromRgb(0, 0, 255), null), LookOf(drawings[3]));
+        Assert.Equal((null, Brushes.Silver.Color), LookOf(drawings[4]));
+
+        var ring = drawings[5];
+        Assert.Equal((null, Brushes.White.Color), LookOf(ring));
+        Assert.Equal(CircleOf(drawings[1]).Center, CircleOf(ring).Center);
+        Assert.True(CircleOf(ring).RadiusX > CircleOf(drawings[1]).RadiusX);
+    });
+
+    private static (Color? Fill, Color? Line) LookOf(GeometryDrawing drawing) =>
+        ((drawing.Brush as SolidColorBrush)?.Color, (drawing.Pen?.Brush as SolidColorBrush)?.Color);
+
+    private static EllipseGeometry CircleOf(GeometryDrawing drawing) => Assert.IsType<EllipseGeometry>(drawing.Geometry);
 }

@@ -1895,7 +1895,7 @@
     <comment>{0} is de naam van de monitor.</comment>
   </data>
   <data name="ScreenLayoutHint" xml:space="preserve">
-    <value>De witte ring staat om LED 1. Een open rondje is een plek waar de strip geen LED meer voor heeft.</value>
+    <value>De ring staat om LED 1. Een open rondje is een plek waar de strip geen LED meer voor heeft.</value>
   </data>
   <data name="ScreenShowFirstLed" xml:space="preserve">
     <value>LED 1 laten oplichten</value>

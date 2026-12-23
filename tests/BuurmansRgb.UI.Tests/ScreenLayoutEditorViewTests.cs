@@ -80,6 +80,26 @@ public sealed class ScreenLayoutEditorViewTests
     }
 
     [Fact]
+    public async Task Drawing_WhenAFrameComes_HasThePlacesAndTheColorsOfTheChosenWled()
+    {
+        using var viewModel = await ConnectAsync();
+        Api.Devices = [TestDevices.Create("fan", "Fan", DeviceType.Fan, 2), Wled];
+        Api.RaiseDevicesChanged();
+        RgbColor[] colors = [Blue, .. Enumerable.Repeat(Green, Wled.LedCount - 1)];
+
+        AppTheme.Run(panel =>
+        {
+            var drawing = (ScreenLayoutView)Show(panel, viewModel).FindName("LayoutDrawing");
+
+            Api.RaiseFrame(new LightingFrame(1, [DeviceFrame.FromColors("fan", [Red, Red]), DeviceFrame.FromColors(WledId, colors)]));
+            OffscreenWindow.WaitUntilIdle();
+
+            Assert.Equal(colors, drawing.Colors);
+            Assert.Equal(Layout.PlaceLeds(Wled.LedCount), drawing.Places);
+        });
+    }
+
+    [Fact]
     public async Task EveryControl_IsReachedWithTab()
     {
         using var viewModel = await ConnectAsync();

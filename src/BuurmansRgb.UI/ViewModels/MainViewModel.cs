@@ -65,6 +65,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // something newer does not move a slider back.
     private int _sentChanges;
 
+    private string? _shownLightingDeviceId;
+
     // How long the choice of a lamp rests before it flashes (StillPreviewCoordinator.FlashRest).
     public static TimeSpan FlashRest => StillPreviewCoordinator.FlashRest;
 
@@ -975,6 +977,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ShowLighting(LightingInfo lighting, bool keepMixedColor)
     {
+        _shownLightingDeviceId = SelectedDevice?.DeviceId;
         _syncing.Run(() =>
         {
             _deviceColor = lighting.Color;
@@ -1011,8 +1014,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _session.Post((setting, deviceId), api => call(api, deviceId));
     }
 
-    private void SendScreenLayout(ScreenLayout layout) =>
+    private void SendScreenLayout(ScreenLayout layout)
+    {
+        if (SelectedDevice?.DeviceId != _shownLightingDeviceId)
+        {
+            FollowLighting();
+            return;
+        }
+
         Send(ScreenCall, (api, deviceId) => deviceId is null ? Task.CompletedTask : api.SetScreenLayoutAsync(deviceId, layout));
+    }
 
     private void ShowFirstLed()
     {
