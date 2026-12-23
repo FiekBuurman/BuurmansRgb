@@ -1,8 +1,11 @@
+using System.Diagnostics;
+using BuurmansRgb.Contracts;
 using BuurmansRgb.Core;
 using BuurmansRgb.Engine.Lighting;
 using BuurmansRgb.Engine.Settings;
 using BuurmansRgb.Providers.Wled;
 using BuurmansRgb.Providers.Wled.Testing;
+using BuurmansRgb.Tests;
 using Microsoft.Extensions.Time.Testing;
 
 namespace BuurmansRgb.Engine.Tests;
@@ -112,6 +115,68 @@ public sealed class EngineHostWledTests : IDisposable
 
         Assert.Equal([new WledEntry(_wled.Host, DeviceId, "WLED-Bureau", 120)], _store.Settings.ReadWledDevices());
         Assert.Equal(1, _store.SaveCount);
+    }
+
+    // The median of a few changes, so one hiccup of a busy pc does not decide.
+    [Fact]
+    public async Task SetLighting_WhenTheScreenLayoutChanges_ShowsItOnTheStripWithin100Milliseconds()
+    {
+        // Arrange
+        const int changes = 9;
+        var screens = new FakeScreenFrameSource();
+        screens.Show("left", 16, 9, (x, _) => x < 8 ? Red : Blue);
+        using var lighting = new LightingController([_provider], screenFrames: screens);
+        _store.Settings = EngineSettings.CreateDefault().WithWledDevices([new WledEntry(_wled.Host, null, null, 0)]);
+        using var host = new EngineHost(_store, lighting, wled: _provider);
+        await host.StartAsync(Ct);
+        await Eventually.TrueAsync(() => lighting.Devices.Any(device => device.Id == DeviceId));
+        var onTheLeft = new ScreenLayout { Leds = new(0, 0, 0, Left: 120) };
+        var onTheRight = onTheLeft with { Leds = new(0, Right: 120, 0, 0) };
+        await ShowAsync(onTheLeft, Red);
+        var delays = new List<TimeSpan>();
+
+        // Act
+        for (var change = 0; change < changes; change++)
+        {
+            _wled.ClearPackets();
+            var started = Stopwatch.GetTimestamp();
+            lighting.SetLighting(DeviceId, settings => settings with { Screen = onTheRight });
+            await Eventually.TrueAsync(() => _wled.Packets.Any(packet => FirstColor(packet).B > 0));
+            delays.Add(Stopwatch.GetElapsedTime(started));
+            await ShowAsync(onTheLeft, Red);
+        }
+
+        // Assert
+        Assert.InRange(delays.Order().ElementAt(changes / 2), TimeSpan.Zero, TimeSpan.FromMilliseconds(100));
+
+        async Task ShowAsync(ScreenLayout layout, RgbColor color)
+        {
+            lighting.SetLighting(DeviceId, settings => settings with { EffectId = EffectIds.Screen, Screen = layout });
+            await Eventually.TrueAsync(() => _wled.Packets.Count > 0 && FirstColor(_wled.Packets[^1]) == color);
+        }
+    }
+
+    [Fact]
+    public async Task SetLighting_WhenTheScreenLayoutChangesManyTimes_SavesOnlyTheLast()
+    {
+        // Arrange
+        _store.Settings = EngineSettings.CreateDefault().WithWledDevices([new WledEntry(_wled.Host, null, null, 0)]);
+        var host = new EngineHost(_store, _lighting, saveDelay: TimeSpan.FromHours(1), wled: _provider);
+        await host.StartAsync(Ct);
+        await Eventually.TrueAsync(() => _lighting.Devices.Any(device => device.Id == DeviceId));
+
+        // Act
+        for (var depth = ScreenLayout.MinDepth; depth <= ScreenLayout.MaxDepth; depth++)
+        {
+            var layout = new ScreenLayout { Depth = depth };
+            _lighting.SetLighting(DeviceId, settings => settings with { Screen = layout });
+        }
+
+        host.Dispose();
+
+        // Assert
+        Assert.Equal(1, _store.SaveCount);
+        Assert.Equal(ScreenLayout.MaxDepth, _store.Settings.Devices![DeviceId]!.Screen!.Depth);
     }
 
     // The first LED of a DNRGB packet: after the protocol, the timeout and the start index.
