@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:res="clr-namespace:BuurmansRgb.UI.Resources"
         xmlns:views="clr-namespace:BuurmansRgb.UI.Views"
+        xmlns:vm="clr-namespace:BuurmansRgb.UI.ViewModels"
         Title="{x:Static res:Strings.WledAdd}"
         SizeToContent="WidthAndHeight" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
@@ -18,6 +19,10 @@
 
     <Window.Resources>
         <views:EmConverter x:Key="DialogMaxWidth" Ems="28" Extra="40" />
+        <Style x:Key="Choice" TargetType="RadioButton" BasedOn="{StaticResource DayToggle}">
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}" />
+        </Style>
     </Window.Resources>
 
     <StackPanel MinWidth="380" MaxWidth="{Binding (TextElement.FontSize), RelativeSource={RelativeSource Self}, Converter={StaticResource DialogMaxWidth}}">
@@ -33,9 +38,18 @@
 
             <TextBlock Margin="0,16,0,6" Style="{StaticResource Body}" Text="{x:Static res:Strings.WledAddress}" />
             <!-- Enter adds, as Toevoegen is the default button. -->
-            <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" MaxLength="253"
-                     AutomationProperties.Name="{x:Static res:Strings.WledAddress}"
-                     AutomationProperties.HelpText="{x:Static res:Strings.WledAddExplanation}" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="AddressBox" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" MaxLength="253"
+                         AutomationProperties.Name="{x:Static res:Strings.WledAddress}"
+                         AutomationProperties.HelpText="{x:Static res:Strings.WledAddExplanation}" />
+                <Button x:Name="SearchButton" Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource SecondaryButton}" Content="{x:Static res:Strings.WledSearch}"
+                        ToolTip="{x:Static res:Strings.WledSearchToolTip}" AutomationProperties.HelpText="{x:Static res:Strings.WledSearchToolTip}"
+                        Command="{Binding SearchCommand}" />
+            </Grid>
 
             <!-- What the engine found, or why nothing was added; a screen reader reads it when it changes. -->
             <DockPanel Margin="0,10,0,0" Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}">
@@ -44,6 +58,39 @@
                 <TextBlock TextWrapping="Wrap" Text="{Binding Message, NotifyOnTargetUpdated=True}"
                            AutomationProperties.LiveSetting="Polite" views:LiveRegion.AnnouncesUpdates="True" />
             </DockPanel>
+
+            <StackPanel Visibility="{Binding HasFound, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Margin="0,14,0,6" Style="{StaticResource Body}" Text="{x:Static res:Strings.WledSaveAs}" />
+                <views:ChoiceGroup AutomationProperties.Name="{x:Static res:Strings.WledSaveAs}">
+                    <WrapPanel>
+                        <RadioButton Style="{StaticResource Choice}" Content="{x:Static res:Strings.WledSaveName}" IsChecked="{Binding SavesName}" />
+                        <RadioButton Style="{StaticResource Choice}" Content="{x:Static res:Strings.WledSaveIpAddress}" IsChecked="{Binding SavesIpAddress}" />
+                    </WrapPanel>
+                </views:ChoiceGroup>
+                <ScrollViewer Margin="0,6,0,0" MaxHeight="220" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding Found}" Focusable="False" AutomationProperties.Name="{x:Static res:Strings.WledFound}">
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:FoundWledItem}">
+                                <DockPanel Margin="0,0,6,8">
+                                    <views:LiteralNameButton DockPanel.Dock="Right" Margin="10,0,0,0" Style="{StaticResource SecondaryButton}"
+                                            Content="{x:Static res:Strings.WledAddButton}" AutomationProperties.Name="{Binding AddAccessibleName}"
+                                            Command="{Binding DataContext.AddFoundCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" Click="OnAddFoundClick" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource Body}" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                        <TextBlock Style="{StaticResource SubText}" TextTrimming="CharacterEllipsis" Text="{Binding Address}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
 
             <StackPanel Margin="0,24,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Style="{StaticResource SecondaryButton}" Content="{x:Static res:Strings.CaptionClose}" Click="OnCloseClick" />

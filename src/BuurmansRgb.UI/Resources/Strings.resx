@@ -1367,7 +1367,7 @@
     <comment>Tooltip en hulptekst voor een schermlezer van WledAdd.</comment>
   </data>
   <data name="WledAddExplanation" xml:space="preserve">
-    <value>Typ het IP-adres of de naam van je WLED, zoals 192.168.1.50 of wled-bureau.local. Geef hem in je router een vast IP-adres, dan blijft hij te vinden.</value>
+    <value>Klik op Zoeken, of typ zelf het IP-adres of de naam van je WLED, zoals 192.168.1.50 of wled-bureau.local. Kies je voor het IP-adres, geef hem dan in je router een vast adres, zodat hij te vinden blijft.</value>
     <comment>Uitleg boven het adresveld in het venster WledAdd.</comment>
   </data>
   <data name="WledAddress" xml:space="preserve">
@@ -1405,6 +1405,58 @@
   <data name="WledAddFailed" xml:space="preserve">
     <value>Toevoegen lukte niet. Probeer het nog een keer.</value>
     <comment>In het venster WledAdd als de engine niet antwoordde of de vraag weigerde.</comment>
+  </data>
+  <data name="WledSearch" xml:space="preserve">
+    <value>Zoeken</value>
+    <comment>Knop naast het adresveld in het venster WledAdd: zoekt een paar seconden naar WLED's op het netwerk en zet wat nog niet is toegevoegd in een lijst.</comment>
+  </data>
+  <data name="WledSearchToolTip" xml:space="preserve">
+    <value>Zoekt een paar seconden naar WLED's op je netwerk. Alleen nu, niet op de achtergrond.</value>
+    <comment>Tooltip en hulptekst voor een schermlezer van WledSearch.</comment>
+  </data>
+  <data name="WledSearching" xml:space="preserve">
+    <value>Even rondkijken op je netwerk…</value>
+    <comment>In het venster WledAdd zolang WledSearch zoekt, ongeveer drie seconden.</comment>
+  </data>
+  <data name="WledSearchFound" xml:space="preserve">
+    <value>{0} WLED's gevonden.</value>
+    <comment>In het venster WledAdd na het zoeken, boven de lijst. {0} = het aantal dat nog niet is toegevoegd, 2 of meer.</comment>
+  </data>
+  <data name="WledSearchFoundOne" xml:space="preserve">
+    <value>1 WLED gevonden.</value>
+    <comment>Als WledSearchFound, bij precies één.</comment>
+  </data>
+  <data name="WledSearchNone" xml:space="preserve">
+    <value>Geen WLED's gevonden. Staan ze aan en zitten ze op hetzelfde netwerk als deze pc? Het adres typen kan ook.</value>
+    <comment>In het venster WledAdd als er bij het zoeken niets antwoordde.</comment>
+  </data>
+  <data name="WledSearchNoneNew" xml:space="preserve">
+    <value>Geen nieuwe WLED's gevonden. Wat antwoordde, stond er al.</value>
+    <comment>In het venster WledAdd als bij het zoeken alleen WLED's antwoordden die al zijn toegevoegd.</comment>
+  </data>
+  <data name="WledSearchFailed" xml:space="preserve">
+    <value>Zoeken lukte niet. Probeer het nog een keer, of typ het adres.</value>
+    <comment>In het venster WledAdd als het zoeken zelf mislukte, bijvoorbeeld zonder netwerk.</comment>
+  </data>
+  <data name="WledFound" xml:space="preserve">
+    <value>Gevonden WLED's</value>
+    <comment>Naam voor een schermlezer van de lijst met gevonden WLED's in het venster WledAdd.</comment>
+  </data>
+  <data name="WledAddFoundAccessibleName" xml:space="preserve">
+    <value>{0} toevoegen</value>
+    <comment>Naam voor een schermlezer van de knop WledAddButton bij een gevonden WLED. {0} = zijn naam op het netwerk, zoals "wled-bureau".</comment>
+  </data>
+  <data name="WledSaveAs" xml:space="preserve">
+    <value>Bewaren met</value>
+    <comment>Label boven de keuze WledSaveName of WledSaveIpAddress in het venster WledAdd: met welk adres een gevonden WLED wordt toegevoegd.</comment>
+  </data>
+  <data name="WledSaveName" xml:space="preserve">
+    <value>Naam</value>
+    <comment>Keuze bij WledSaveAs: de naam op het netwerk, zoals wled-bureau.local. Die blijft kloppen als de router een ander IP-adres geeft.</comment>
+  </data>
+  <data name="WledSaveIpAddress" xml:space="preserve">
+    <value>IP-adres</value>
+    <comment>Keuze bij WledSaveAs: het IP-adres, voor een netwerk waar de naam niet te vinden is.</comment>
   </data>
   <data name="WledRemove" xml:space="preserve">
     <value>Weghalen</value>

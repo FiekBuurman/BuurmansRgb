@@ -87,7 +87,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // test never opens a dialog. wledDialogs opens the window of "WLED toevoegen" in the same way.
     // monitorNumbers puts the numbers of "Monitoren herkennen" on the screens (MonitorNumbers in
     // App); without it (NoMonitorNumbers) nothing shows, so a test never covers a screen.
-    public MainViewModel(IEngineConnector connector, TimeProvider? time = null, Func<Task<IReadOnlyList<RunningProgram>>>? findPrograms = null, AppInfoViewModel? appInfo = null, IAnimationEffects? animationEffects = null, IProcessMeter? processMeter = null, IClipboard? clipboard = null, IFileDialogs? fileDialogs = null, IConfirmDialogs? confirmDialogs = null, IWledDialogs? wledDialogs = null, IMonitorNumbers? monitorNumbers = null)
+    // wledFinder searches the network for Zoeken in "WLED toevoegen" (MdnsWledFinder in App); without it
+    // (NoWledFinder) nothing is found, so a test never sends anything on the network.
+    public MainViewModel(IEngineConnector connector, TimeProvider? time = null, Func<Task<IReadOnlyList<RunningProgram>>>? findPrograms = null, AppInfoViewModel? appInfo = null, IAnimationEffects? animationEffects = null, IProcessMeter? processMeter = null, IClipboard? clipboard = null, IFileDialogs? fileDialogs = null, IConfirmDialogs? confirmDialogs = null, IWledDialogs? wledDialogs = null, IMonitorNumbers? monitorNumbers = null, IWledFinder? wledFinder = null)
     {
         _connector = connector;
         _ui = new UiThread();
@@ -117,7 +119,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Sharing.Message += (_, message) => StatusMessage = message;
         EngineUsage = new EngineUsageViewModel(processMeter ?? NoProcessMeter.Instance, time);
         Profiles = new ProfilesViewModel(findPrograms, fileDialogs, confirmDialogs);
-        Wled = new WledDevicesViewModel(_session, wledDialogs);
+        Wled = new WledDevicesViewModel(_session, wledDialogs, wledFinder);
         Screen = new ScreenViewModel(_session, monitorNumbers);
         Screen.LayoutChanged += (_, layout) => SendScreenLayout(layout);
         Screen.Editor.FirstLedRequested += (_, _) => ShowFirstLed();

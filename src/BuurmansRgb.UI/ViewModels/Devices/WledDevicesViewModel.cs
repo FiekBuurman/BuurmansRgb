@@ -19,14 +19,16 @@ public sealed partial class WledDevicesViewModel : ObservableObject
 
     private readonly EngineSession _session;
     private readonly IWledDialogs _dialogs;
+    private readonly IWledFinder? _finder;
 
     // Counts WledDevicesChanged, so the list read while connecting does not replace a newer one.
     private int _changes;
 
-    internal WledDevicesViewModel(EngineSession session, IWledDialogs? dialogs = null)
+    internal WledDevicesViewModel(EngineSession session, IWledDialogs? dialogs = null, IWledFinder? finder = null)
     {
         _session = session;
         _dialogs = dialogs ?? NoDialogs.Instance;
+        _finder = finder;
     }
 
     public ObservableCollection<UnreachableWledItem> Unreachable { get; } = [];
@@ -75,7 +77,7 @@ public sealed partial class WledDevicesViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(IsAvailable))]
-    private void Add() => _dialogs.ShowAddWled(new WledAddViewModel(_session));
+    private void Add() => _dialogs.ShowAddWled(new WledAddViewModel(_session, _finder));
 
     // No question first: a WLED comes back with WLED toevoegen, and keeps its own settings.
     [RelayCommand]

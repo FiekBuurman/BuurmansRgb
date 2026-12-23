@@ -67,7 +67,7 @@ public partial class App : Application
         var window = new MainWindow();
         var dialogs = new WindowDialogs(window);
         _monitorNumbers = new MonitorNumbers();
-        _viewModel = new MainViewModel(PipeEngineConnector.ForEngine(), appInfo: AppInfoViewModel.ForThisApp(ShellLauncher.Open), animationEffects: _animationEffects, processMeter: _processMeter, clipboard: SystemClipboard.Instance, fileDialogs: dialogs, confirmDialogs: dialogs, wledDialogs: dialogs, monitorNumbers: _monitorNumbers);
+        _viewModel = new MainViewModel(PipeEngineConnector.ForEngine(), appInfo: AppInfoViewModel.ForThisApp(ShellLauncher.Open), animationEffects: _animationEffects, processMeter: _processMeter, clipboard: SystemClipboard.Instance, fileDialogs: dialogs, confirmDialogs: dialogs, wledDialogs: dialogs, monitorNumbers: _monitorNumbers, wledFinder: new MdnsWledFinder());
         window.DataContext = _viewModel;
         MainWindow = window;
         window.Show();
