@@ -65,6 +65,10 @@ public partial interface IEngineApi
     // or not, or told another name or LED count. GetWledDevicesAsync then gives the new list.
     event EventHandler WledDevicesChanged;
 
+    // Raised when a monitor was connected or disconnected, or the main monitor became another one.
+    // GetScreenMonitorsAsync then gives the new list.
+    event EventHandler ScreenMonitorsChanged;
+
     Task<IReadOnlyList<DeviceInfo>> GetDevicesAsync(CancellationToken ct = default);
 
     // The effects of the engine itself; the own effects of the user come from GetCustomEffectsAsync.
@@ -120,6 +124,10 @@ public partial interface IEngineApi
     // from EffectDirection.Min to EffectDirection.Max; null runs them along the LEDs in their
     // order again. The other effects keep it for when they switch to such an effect.
     Task SetDirectionAsync(string? deviceId, int? degrees, CancellationToken ct = default);
+
+    // How the LEDs of a WLED lie around the monitor the screen effect follows. Does not switch the
+    // effect; another effect keeps it. Throws for a layout that is not ScreenLayout.IsValid.
+    Task SetScreenLayoutAsync(string deviceId, ScreenLayout layout, CancellationToken ct = default);
 
     // The colors of the color-loop effect, ColorLoop.MinColors to ColorLoop.MaxColors of them,
     // and whether they spread over the LEDs. Does not switch the effect.
@@ -247,6 +255,10 @@ public partial interface IEngineApi
     // Removes the WLED by its device id or by the address it was added by; its colors stop at once,
     // so it goes back to its own program. Nothing for one the engine does not know (any more).
     Task RemoveWledAsync(string idOrHost, CancellationToken ct = default);
+
+    // The monitors the screen effect can follow, connected now. A layout may name one that is not in
+    // the list; its device is then black until the monitor is back.
+    Task<IReadOnlyList<ScreenMonitor>> GetScreenMonitorsAsync(CancellationToken ct = default);
 
     // "Instellingen bewaren…": a zip with settings.json, profiles.json and effects.json as the
     // engine has them now (SettingsBackup), a change of the last moment that still waited written
