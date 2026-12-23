@@ -5,7 +5,7 @@ namespace BuurmansRgb.Engine.ScreenCapture;
 
 internal sealed class CaptureProcessLog(TimeProvider timeProvider)
 {
-    internal const int MaximumLines = 60;
+    internal const int MaximumLines = 2000;
     internal static readonly TimeSpan Period = TimeSpan.FromHours(1);
 
     private readonly LimitedLog _log = new(MaximumLines, Period, timeProvider);

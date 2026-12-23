@@ -8,7 +8,7 @@ namespace BuurmansRgb.Capture.Logging;
 // Never write what is on the screen, not even one colour.
 internal sealed class MonitorLog(int monitorNumber, Action<string> write, TimeProvider timeProvider)
 {
-    internal const int MaximumLines = 20;
+    internal const int MaximumLines = 200;
     internal static readonly TimeSpan Period = TimeSpan.FromHours(1);
 
     private readonly LimitedLog _log = new(MaximumLines, Period, timeProvider);
