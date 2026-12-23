@@ -552,11 +552,11 @@ internal sealed class EngineApi : IEngineApi, IDisposable
         _zoneCounter?.StopFor(this);
     }
 
-    // The wire formats are made here, so the lighting model does not know them, and outside the
-    // controller's lock.
     private bool CanShowScreen(string? deviceId) =>
         _lighting.Devices.Any(device => device.Id == deviceId && device.IsWled);
 
+    // The wire formats are made here, so the lighting model does not know them, and outside the
+    // controller's lock.
     private static LightingInfo ToInfo(DeviceLighting lighting) =>
         new(lighting.Color, lighting.Brightness, lighting.EffectId, lighting.Speed, lighting.Loop, lighting.On, lighting.EffectColors, lighting.Direction, lighting.Screen);
 
