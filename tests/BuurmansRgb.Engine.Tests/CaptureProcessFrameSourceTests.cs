@@ -74,6 +74,21 @@ public sealed class CaptureProcessFrameSourceTests : IDisposable
     }
 
     [Fact]
+    public async Task Follow_WhenTheMonitorsChange_LogsWhichMonitorHasWhichNumber()
+    {
+        // Arrange
+        await FollowAsync("left");
+        using var trace = new TraceCapture();
+
+        // Act
+        _source.Follow(["left", "right"], 17);
+
+        // Assert
+        await Eventually.TrueAsync(() =>
+            trace.Messages.Contains("The capture process follows monitor 0 (Links), monitor 1 (Rechts) at 17 images per second."));
+    }
+
+    [Fact]
     public async Task Follow_WhenNothingIsFollowedAnymore_StopsTheProcess()
     {
         // Arrange
