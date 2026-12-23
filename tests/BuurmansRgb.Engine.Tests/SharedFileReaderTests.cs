@@ -198,7 +198,7 @@ public sealed class SharedFileReaderTests
         Assert.Equal(ShareImportOutcome.NotShared, SharedFileReader.Read(Bytes(json)).Outcome);
 
     [Theory]
-    [InlineData(3)]
+    [InlineData(4)]
     [InlineData(100)]
     public void Read_NewerVersion_SaysSo(int version)
     {

@@ -10,7 +10,8 @@ namespace BuurmansRgb.Engine.Sharing;
 // newer version. A field that only adds may come in the same version, as long as an older version
 // can skip it; a field that changes what the file means, or that an older version would refuse,
 // raises the version. The writer writes the lowest version that holds what is in the file
-// (LayerVersion only for a scene with a layer, else MinVersion), so an older version reads the rest.
+// (ScreenVersion only for a scene that shows the screen effect, LayerVersion only for one with a
+// layer, else MinVersion), so an older version reads the rest.
 internal static class SharedFormat
 {
     public const int MinVersion = 1;
@@ -18,7 +19,10 @@ internal static class SharedFormat
     // A scene with a layer over the effect ("overlay" of a device), which version 1 refused.
     public const int LayerVersion = 2;
 
-    public const int Version = LayerVersion;
+    // A scene that shows the screen effect, which the versions before it do not know.
+    public const int ScreenVersion = 3;
+
+    public const int Version = ScreenVersion;
 
     public const string SceneKind = "scene";
 
@@ -26,6 +30,9 @@ internal static class SharedFormat
 
     // The type of a device as the file has it, such as "ledStrip"; the name in camelCase of DeviceType.
     public static string WriteType(DeviceType type) => JsonNamingPolicy.CamelCase.ConvertName(type.ToString());
+
+    // A corner as the file has it, such as "bottomLeft".
+    public static string WriteCorner(ScreenCorner corner) => JsonNamingPolicy.CamelCase.ConvertName(corner.ToString());
 
     // A control character such as a line break, a line or paragraph separator (U+2028, U+2029) that
     // breaks a line as well, or one of format that does not show, such as U+200B (zero width space)

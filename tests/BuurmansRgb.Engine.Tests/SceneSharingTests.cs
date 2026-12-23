@@ -157,7 +157,7 @@ public sealed class SceneSharingTests : IDisposable
     [Fact]
     public async Task Import_CodeOfANewerVersion_SaysSo()
     {
-        var code = ShareCode.Encode(Bytes("""{ "version": 3, "kind": "scene", "name": "Gamen", "lighting": { "color": "#FF0000", "brightness": 1, "effect": "static" } }"""));
+        var code = ShareCode.Encode(Bytes("""{ "version": 4, "kind": "scene", "name": "Gamen", "lighting": { "color": "#FF0000", "brightness": 1, "effect": "static" } }"""));
         Assert.True(ShareCode.TryDecode(code, out var json, out _));
 
         var result = await _api.ImportSharedAsync(json, Ct);
