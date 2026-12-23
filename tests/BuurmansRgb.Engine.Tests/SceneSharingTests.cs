@@ -225,6 +225,53 @@ public sealed class SceneSharingTests : IDisposable
         Assert.Equal(["simulated-fan", "simulated-keyboard"], copy.DeviceIds!);
     }
 
+    [Fact]
+    public async Task ExportThenImport_SceneWithTheScreen_KeepsTheLayoutButNotTheMonitor()
+    {
+        await _parts.Lighting.DiscoverAsync(Ct);
+        var layout = new ScreenLayout
+        {
+            MonitorId = "monitor-of-this-pc",
+            MonitorName = "Buurmans scherm",
+            Leds = new ScreenLedCounts(30, 17, 26, 17),
+            StartCorner = ScreenCorner.TopRight,
+            IsClockwise = false,
+            BottomGap = 4,
+            Depth = 15,
+            Smoothing = 0,
+        };
+        SaveSceneOfTheWled(LightingStates.StaticLighting(Orange) with { EffectId = EffectIds.Screen, Screen = layout });
+
+        var json = await _api.ExportSceneAsync("Film", Ct);
+        var result = await _api.ImportSharedAsync(json, Ct);
+
+        Assert.Equal(3, (int)Parse(json)["version"]!);
+        Assert.DoesNotContain("monitor-of-this-pc", Encoding.UTF8.GetString(json), StringComparison.Ordinal);
+        Assert.DoesNotContain("Buurmans scherm", Encoding.UTF8.GetString(json), StringComparison.Ordinal);
+        var copy = _parts.Profiles.Get(result.Name!).Lighting.Devices["simulated-wled"];
+        Assert.Equal(EffectIds.Screen, copy.EffectId);
+        Assert.Equal(layout with { MonitorId = ScreenMonitor.MainId, MonitorName = null }, copy.Screen);
+    }
+
+    // The layout stays with the device when it shows something else, but an older version need not know.
+    [Fact]
+    public async Task ExportScene_WhenAnotherEffectShows_LeavesTheScreenLayoutOut()
+    {
+        await _parts.Lighting.DiscoverAsync(Ct);
+        SaveSceneOfTheWled(LightingStates.StaticLighting(Orange) with { Screen = new ScreenLayout { Depth = 15 } });
+
+        var json = await _api.ExportSceneAsync("Film", Ct);
+
+        Assert.Equal(1, (int)Parse(json)["version"]!);
+        Assert.DoesNotContain("screen", Encoding.UTF8.GetString(json), StringComparison.Ordinal);
+    }
+
+    private void SaveSceneOfTheWled(DeviceLighting lighting) =>
+        _parts.ProfileStore.Profiles =
+        [
+            new Profile("Film", LightingStates.WithDevices(LightingStates.StaticLighting(Red), new Dictionary<string, DeviceLighting> { ["simulated-wled"] = lighting })),
+        ];
+
     // What belongs to this pc stays out: times, programs and role.
     [Fact]
     public async Task ExportScene_LeavesTheTimesProgramsAndRoleOut()
