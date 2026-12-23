@@ -69,4 +69,25 @@ public sealed class CaptureLoopTests
         Assert.True(_capture.IsDisposed);
         Assert.True(Stopwatch.GetElapsedTime(startedAt) < RecoveryPolicy.AccessDeniedDelay);
     }
+
+    [Fact]
+    public async Task Dispose_WhenTheCaptureHangs_StopsWaitingAfterTheTimeout()
+    {
+        using var release = new ManualResetEvent(false);
+        _capture.ThenHangs(release);
+        var stopTimeout = TimeSpan.FromMilliseconds(300);
+        var loop = new CaptureLoop(_capture, FramesPerSecond, _ => { }, _ => { }, stopTimeout);
+        loop.Start();
+        await Eventually.TrueAsync(() => !_capture.Calls.IsEmpty);
+        var startedAt = Stopwatch.GetTimestamp();
+
+        loop.Dispose();
+
+        var elapsed = Stopwatch.GetElapsedTime(startedAt);
+        var isStillOpen = !_capture.IsDisposed;
+        release.Set();
+        await Eventually.TrueAsync(() => _capture.IsDisposed);
+        Assert.True(isStillOpen);
+        Assert.InRange(elapsed, stopTimeout * 0.8, CaptureLoop.DefaultStopTimeout * 0.8);
+    }
 }
