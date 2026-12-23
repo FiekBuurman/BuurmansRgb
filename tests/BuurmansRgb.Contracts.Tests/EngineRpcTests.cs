@@ -27,11 +27,24 @@ public sealed class EngineRpcTests : IDisposable
         },
     ];
 
+    private static readonly ScreenLayout ScreenLayoutOfAll = new()
+    {
+        MonitorId = "monitor-2",
+        MonitorName = "Rechts",
+        Leds = new ScreenLedCounts(30, 17, 26, 16),
+        StartCorner = ScreenCorner.TopRight,
+        IsClockwise = false,
+        BottomGap = 4,
+        Depth = 15,
+        Smoothing = 300,
+    };
+
     // Lighting with every field set to something other than its default.
     private static readonly LightingInfo FullLighting = new(
         new RgbColor(10, 20, 30), 0.25, EffectIds.Static, 1.5, new ColorLoop([new RgbColor(1, 2, 3), new RgbColor(4, 5, 6)], Spread: false), On: false,
         EffectColors: EffectColors.None.With(EffectIds.Comet, [new RgbColor(7, 8, 9)]).With(EffectIds.Fire, [new RgbColor(1, 1, 1), new RgbColor(9, 9, 9)]),
-        Direction: 135);
+        Direction: 135,
+        Screen: ScreenLayoutOfAll);
 
     private readonly string _pipeName = $"BuurmansRgb.Tests.{Guid.NewGuid():N}";
     private readonly FakeEngineApi _api = new();
@@ -441,6 +454,23 @@ public sealed class EngineRpcTests : IDisposable
         await client.Api.SetDirectionAsync(null, null, Ct);
 
         Assert.Equal(["direction keyboard 45", "direction all leds"], _api.Calls);
+    }
+
+    [Fact]
+    public async Task Screen_CrossesThePipeBothWays()
+    {
+        var client = await ConnectAsync();
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.Api.ScreenMonitorsChanged += (_, _) => changed.TrySetResult();
+        _api.ScreenMonitors = [new ScreenMonitor("monitor-1", "Links", true), new ScreenMonitor("monitor-2", "Rechts", false)];
+
+        await client.Api.SetScreenLayoutAsync("strip", ScreenLayoutOfAll, Ct);
+        var monitors = await client.Api.GetScreenMonitorsAsync(Ct);
+        _api.RaiseScreenMonitorsChanged();
+
+        Assert.Equal(ScreenLayoutOfAll, _api.ScreenLayouts["strip"]);
+        Assert.Equal(_api.ScreenMonitors, monitors);
+        await changed.Task.WaitAsync(TestTimeouts.Long, Ct);
     }
 
     [Fact]

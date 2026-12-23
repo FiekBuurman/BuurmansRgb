@@ -30,7 +30,8 @@ public sealed class EngineApiListenerTests
         var autoStart = new AutoStartSwitch(new FakeAutoStart());
         using var otherRgbSoftware = new OtherRgbSoftwareCheck(new FakeProcessSnapshot());
         using var wled = TestWledProviders.Create(TimeProvider.System);
-        object[] parts = [lighting, simulatedSwitch, profiles, openRgb, saveEvents, autoPause, timer, hotkeys, customColors, customEffects, autoStart, otherRgbSoftware, wled];
+        var screens = new FakeScreenFrameSource();
+        object[] parts = [lighting, simulatedSwitch, profiles, openRgb, saveEvents, autoPause, timer, hotkeys, customColors, customEffects, autoStart, otherRgbSoftware, wled, screens];
         var before = EventListeners.CountEach(parts);
         var api = new EngineApi(new EngineServices
         {
@@ -48,6 +49,7 @@ public sealed class EngineApiListenerTests
             AutoStart = autoStart,
             OtherRgbSoftware = otherRgbSoftware,
             Wled = wled,
+            ScreenFrames = screens,
         });
         var listening = EventListeners.CountEach(parts);
 
