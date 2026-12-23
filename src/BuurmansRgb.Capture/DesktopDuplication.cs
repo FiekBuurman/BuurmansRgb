@@ -15,13 +15,16 @@ internal sealed unsafe class DesktopDuplication : IDisposable
     private ID3D11Texture2D* _heldTexture;
     private bool _isFrameHeld;
 
-    private DesktopDuplication(ComPointer<IDXGIOutputDuplication> duplication)
+    private DesktopDuplication(ComPointer<IDXGIOutputDuplication> duplication, DuplicationMethod method)
     {
         _duplication = duplication;
+        Method = method;
         DXGI_OUTDUPL_DESC description;
         duplication.Pointer->GetDesc(&description);
         Rotation = ScreenRotationExtensions.FromDxgi(description.Rotation);
     }
+
+    public DuplicationMethod Method { get; }
 
     public ScreenRotation Rotation { get; }
 
@@ -31,10 +34,12 @@ internal sealed unsafe class DesktopDuplication : IDisposable
     {
         failure = default;
         var format = DXGI_FORMAT.DXGI_FORMAT_B8G8R8A8_UNORM;
+        var method = DuplicationMethod.DuplicateOutput1;
         IDXGIOutputDuplication* duplicationPointer;
         var result = device.Output->DuplicateOutput1((IUnknown*)device.Device, 0, 1, &format, &duplicationPointer);
-        if (CanUseOlderCall(result))
+        if (ShouldTryOlderMethod(result))
         {
+            method = DuplicationMethod.DuplicateOutput;
             result = device.Output->DuplicateOutput((IUnknown*)device.Device, &duplicationPointer);
         }
 
@@ -44,7 +49,15 @@ internal sealed unsafe class DesktopDuplication : IDisposable
             return null;
         }
 
-        return new DesktopDuplication(new ComPointer<IDXGIOutputDuplication>(duplicationPointer));
+        return new DesktopDuplication(new ComPointer<IDXGIOutputDuplication>(duplicationPointer), method);
+    }
+
+    // Some drivers refuse DuplicateOutput1, and so does Windows in a process without Per-Monitor-V2.
+    internal static bool ShouldTryOlderMethod(int errorCode)
+    {
+        return errorCode == HRESULT.DXGI_ERROR_UNSUPPORTED
+            || errorCode == HRESULT.DXGI_ERROR_INVALID_CALL
+            || errorCode == HRESULT.E_INVALIDARG;
     }
 
     // Windows advises to keep a frame until just before the next one is asked for.
@@ -78,14 +91,6 @@ internal sealed unsafe class DesktopDuplication : IDisposable
     {
         ReleaseHeldFrame();
         _duplication.Dispose();
-    }
-
-    // The older call always gives 8 bits per color too, and works with drivers that refuse the newer one.
-    private static bool CanUseOlderCall(HRESULT result)
-    {
-        return result == HRESULT.DXGI_ERROR_UNSUPPORTED
-            || result == HRESULT.DXGI_ERROR_INVALID_CALL
-            || result == HRESULT.E_INVALIDARG;
     }
 
     private void ReleaseHeldFrame()

@@ -6,21 +6,23 @@ namespace BuurmansRgb.Capture.Loop;
 
 internal sealed class CaptureLoop : IDisposable
 {
-    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
+    public static readonly TimeSpan DefaultStopTimeout = TimeSpan.FromSeconds(5);
 
     private readonly IMonitorCapture _capture;
     private readonly CaptureSession _session;
     private readonly Action<Exception> _onFailed;
+    private readonly TimeSpan _stopTimeout;
     private readonly Thread _thread;
     private readonly ManualResetEventSlim _stopSignal = new();
     private volatile int _framesPerSecond;
 
     // publish and onFailed are called on the capture thread.
-    public CaptureLoop(IMonitorCapture capture, int framesPerSecond, Action<ScreenFrame> publish, Action<Exception> onFailed)
+    public CaptureLoop(IMonitorCapture capture, int framesPerSecond, Action<ScreenFrame> publish, Action<Exception> onFailed, TimeSpan? stopTimeout = null)
     {
         _capture = capture;
         _session = new CaptureSession(capture, publish);
         _onFailed = onFailed;
+        _stopTimeout = stopTimeout ?? DefaultStopTimeout;
         _framesPerSecond = framesPerSecond;
         _thread = new Thread(Run) { IsBackground = true, Name = "Screen capture" };
     }
@@ -40,7 +42,7 @@ internal sealed class CaptureLoop : IDisposable
         _stopSignal.Set();
 
         // A driver that hangs must not keep the rest waiting; the thread then still uses the signal.
-        if (_thread.IsAlive && !_thread.Join(StopTimeout))
+        if (_thread.IsAlive && !_thread.Join(_stopTimeout))
         {
             return;
         }

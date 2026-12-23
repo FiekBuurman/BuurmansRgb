@@ -19,6 +19,8 @@ internal sealed class FakeMonitorCapture : IMonitorCapture
 
     public TimeSpan LastShrinkTime => TimeSpan.Zero;
 
+    public DuplicationMethod LastMethod => DuplicationMethod.DuplicateOutput1;
+
     public ConcurrentQueue<string> Calls { get; } = new();
 
     public bool IsDisposed { get; private set; }
@@ -52,6 +54,16 @@ internal sealed class FakeMonitorCapture : IMonitorCapture
     public FakeMonitorCapture ThenThrows(Exception exception)
     {
         _rounds.Enqueue(_ => throw exception);
+        return this;
+    }
+
+    public FakeMonitorCapture ThenHangs(WaitHandle release)
+    {
+        _rounds.Enqueue(_ =>
+        {
+            release.WaitOne();
+            return CaptureStatus.Unchanged;
+        });
         return this;
     }
 

@@ -9,6 +9,8 @@ internal interface IMonitorCapture : IDisposable
 
     TimeSpan LastShrinkTime { get; }
 
+    DuplicationMethod LastMethod { get; }
+
     // Opens what is not open yet, so after a failure the next call tries again.
     CaptureStatus Capture(TimeSpan timeout, ScreenFrame frame);
 

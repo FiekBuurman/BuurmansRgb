@@ -17,6 +17,8 @@ internal sealed unsafe class MonitorCapture(string monitorDevicePath) : IMonitor
 
     public TimeSpan LastShrinkTime { get; private set; }
 
+    public DuplicationMethod LastMethod { get; private set; }
+
     public CaptureStatus Capture(TimeSpan timeout, ScreenFrame frame)
     {
         if (!TryOpenDuplication())
@@ -83,6 +85,7 @@ internal sealed unsafe class MonitorCapture(string monitorDevicePath) : IMonitor
 
         _duplication = DesktopDuplication.TryOpen(_device, out var duplicationFailure);
         LastFailure = duplicationFailure;
+        LastMethod = _duplication?.Method ?? LastMethod;
         return _duplication is not null;
     }
 
