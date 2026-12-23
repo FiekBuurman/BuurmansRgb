@@ -273,7 +273,7 @@
                         <ComboBox x:Name="MonitorChoice" Margin="0,12,0,0" MinWidth="280" HorizontalAlignment="Left"
                                   ItemsSource="{Binding Screen.Monitors}" SelectedItem="{Binding Screen.SelectedMonitor}" DisplayMemberPath="DisplayName"
                                   AutomationProperties.Name="{x:Static res:Strings.ScreenMonitorLabel}" />
-                        <TextBlock Margin="0,12,0,0" Style="{StaticResource Body}" FontWeight="Normal" Text="{Binding Screen.MissingMonitorText}"
+                        <TextBlock Margin="0,12,0,0" Style="{StaticResource Body}" FontWeight="Normal" Text="{Binding Screen.MissingMonitorText, NotifyOnTargetUpdated=True}"
                                    Visibility="{Binding Screen.HasMissingMonitor, Converter={StaticResource BoolToVisibility}}"
                                    AutomationProperties.LiveSetting="Polite" views:LiveRegion.AnnouncesUpdates="True" />
                     </StackPanel>
