@@ -260,7 +260,7 @@ public sealed class MdnsWledMessageTests
 
             foreach (var wled in MdnsWledMessage.Read(packet))
             {
-                Assert.Matches(@"\A([a-z0-9][a-z0-9-]*\.local)?\z", wled.Host ?? string.Empty);
+                Assert.Matches(@"\A([a-z0-9][a-z0-9_-]*\.local)?\z", wled.Host ?? string.Empty);
                 Assert.Matches(@"\A([0-9.]{7,15})?\z", wled.IpAddress ?? string.Empty);
                 Assert.Matches(@"\A(wled:[0-9a-f]{12})?\z", wled.Id ?? string.Empty);
             }

@@ -167,9 +167,9 @@ internal static class MdnsWledMessage
 
         var label = name[..^HostSuffix.Length];
         return label.Length is > 0 and <= MaxLabelLength
-            && label.All(character => char.IsAsciiLetterOrDigit(character) || character == '-')
-            && label[0] != '-'
-            && label[^1] != '-'
+            && label.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_')
+            && char.IsAsciiLetterOrDigit(label[0])
+            && char.IsAsciiLetterOrDigit(label[^1])
                 ? name.ToLowerInvariant()
                 : null;
     }
