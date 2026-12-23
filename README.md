@@ -32,9 +32,9 @@
 - **Eén melding tegelijk:** bovenaan staat hooguit één statusregel met wat je nu moet weten (de
   verbinding weg, een pauze, het voorbeeld dat stilstaat) en de knop die het oplost; de status
   van je apparaten staat in gewone taal, met "Herstarten" als de verbinding weg is.
-- **WLED erbij:** een LED-strip met WLED voeg je op Apparaten toe met zijn adres; hij volgt de
-  kleuren over het netwerk, net als de rest. Achter je monitor neemt hij met het effect Scherm de
-  kleuren aan de rand van het beeld over.
+- **WLED erbij:** een LED-strip met WLED zoek je op Apparaten op of voeg je toe met zijn adres; hij
+  volgt de kleuren over het netwerk, net als de rest. Achter je monitor neemt hij met het effect
+  Scherm de kleuren aan de rand van het beeld over.
 - **Werkt zonder hardware:** zonder OpenRGB staan er dertien gesimuleerde apparaten klaar om mee te
   spelen.
 

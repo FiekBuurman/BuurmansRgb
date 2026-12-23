@@ -295,8 +295,9 @@ Een [WLED](https://kno.wled.ge/) is een ledstrip met een eigen wifi-chip (een ES
 met de firmware WLED), bijvoorbeeld achter je monitor. Hij hangt niet aan OpenRGB, dus je zet
 hem er in BuurmansRgb zelf bij.
 
-- **WLED toevoegen** (naast "Hoe komt een apparaat erbij?") opent een klein venster. Typ het
-  IP-adres van de WLED (`192.168.1.50`) of zijn naam (`wled-bureau.local`) en kies **Toevoegen**.
+- **WLED toevoegen** (naast "Hoe komt een apparaat erbij?") opent een klein venster. Kies
+  **Zoeken** (zie hieronder), of typ het IP-adres van de WLED (`192.168.1.50`) of zijn naam
+  (`wled-bureau.local`) en kies **Toevoegen**.
   Eerst staat er "Even kijken of daar een WLED zit…"; dan zegt het venster wat het vond
   ("WLED-Bureau, 120 LED's – erbij gezet.") of waarom het niet lukte: het is geen adres, op dat
   adres antwoordt niets, of er antwoordt iets dat geen WLED is. Alleen een WLED die antwoordt,
@@ -304,6 +305,20 @@ hem er in BuurmansRgb zelf bij.
   Sluiten, het kruisje of Esc. De WLED staat dan op Apparaten onder "WLED", met de naam en het
   aantal LED's die je in WLED zelf instelde, en doet mee met alles: kleur, helderheid, effecten,
   scènes, Hele huis, Alles uit, pauzeren en knipperen. Twee WLED's krijgen elk hun eigen kleur.
+- **Zoeken** kijkt ongeveer 3 seconden rond op je netwerk en zet de WLED's die antwoorden in een
+  lijst, elk met een eigen knop **Toevoegen**: één klik per WLED. Wat er al bij staat, laat hij weg,
+  ook als je die met zijn andere adres toevoegde. Boven de lijst kies je bij **Bewaren met** wat
+  BuurmansRgb onthoudt: de **Naam** (`wled-bureau.local`, de standaard; die blijft kloppen als de
+  router een ander IP-adres uitdeelt) of het **IP-adres**. Antwoordt er niets op de naam, kies dan
+  IP-adres en voeg hem nog eens toe. Wordt een WLED niet gevonden, kijk dan of hij aan staat, of de
+  pc op hetzelfde netwerk zit (niet op een gastnetwerk of via een VPN) en of in WLED bij de
+  wifi-instellingen een mDNS-adres is ingevuld. Het adres typen kan altijd. Sluit je het venster,
+  dan stopt het zoeken.
+- **Windows Firewall.** Bij Zoeken hoort Windows niets te vragen: de app stuurt zelf een vraag, en
+  Windows laat de antwoorden daarop standaard 3 seconden door. Vraagt Windows, of een ander
+  beveiligingsprogramma, toch of BuurmansRgb op het netwerk mag? Sta het dan alleen toe voor
+  privénetwerken. Weigeren mag ook: dan vindt Zoeken misschien niets, maar het adres typen en de
+  kleuren blijven werken.
 - **Een vast adres.** Geef de WLED in je router een vast IP-adres (DHCP-reservering), of gebruik
   zijn `.local`-naam: dan blijft hij te vinden. BuurmansRgb herkent een WLED aan zijn MAC-adres.
   Voeg je hem een tweede keer toe, bijvoorbeeld met zijn naam in plaats van zijn IP-adres, dan
@@ -314,9 +329,11 @@ hem er in BuurmansRgb zelf bij.
   MAC-adres, aantal LED's, poort): bij het starten, bij toevoegen, na slaapstand en
   daarna elke 2 minuten, of elke 30 seconden zolang hij niet antwoordt. De kleuren gaan via
   UDP naar die poort (standaard 21324, protocol DNRGB), alleen naar de WLED's die je zelf
-  toevoegde. Er gaat niets naar internet en BuurmansRgb luistert niet op het netwerk: het leest
-  nooit iets van buiten; Windows geeft het verzenden alleen een tijdelijke poort. Bij een vaste
-  kleur stuurt het de kleur elke seconde opnieuw, een paar honderd bytes; anders valt de WLED na
+  toevoegde. Er gaat niets naar internet en BuurmansRgb houdt geen vaste poort open op het
+  netwerk; Windows geeft het verzenden alleen een tijdelijke poort. Alleen als je op **Zoeken**
+  klikt, stuurt de instellingen-app een vraag aan alle apparaten op je eigen netwerk (mDNS,
+  UDP-poort 5353) en leest hij ongeveer 3 seconden de antwoorden. Bij een vaste kleur stuurt
+  BuurmansRgb de kleur elke seconde opnieuw, een paar honderd bytes; anders valt de WLED na
   2 seconden terug op zijn eigen effect.
 - **Het scherm volgen.** Zit de strip achter je monitor, dan kan hij de kleuren van het beeld
   overnemen met het effect **Scherm** (zie "Effecten").

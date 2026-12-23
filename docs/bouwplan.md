@@ -20,7 +20,8 @@ Van het plan "WLED en schermsync" is deel 1 (de WLED-koppeling) gebouwd op de br
 staan nog open. Van deel 2 (de meting) is het proefprogramma klaar; de meting op de pc met de twee
 monitoren doet de gebruiker nog. Deel 3 (het effect Scherm) is gebouwd op de branch `schermsync`
 en getest op de ontwikkel-pc met twee nep-WLED's; de test met de echte WLED's staat nog open. Deel
-4 en 5 moeten nog gebouwd worden.
+4 (de indeling in de app) is gebouwd op de branch `schermsync-indeling` en deel 5 (WLED's zoeken) op
+`wled-zoeken`, allebei getest zonder echte WLED's; de handtest daarvan staat nog open.
 
 ## Uitgangspunten en eisen
 
@@ -966,9 +967,22 @@ keuze.
 **Acceptatie:**
 
 - [ ] Beide WLED's thuis worden gevonden en zijn met één klik toe te voegen
-- [ ] Een vraag van de Windows Firewall bij het zoeken is uitgelegd in `handleiding.md`, of
+- [x] Een vraag van de Windows Firewall bij het zoeken is uitgelegd in `handleiding.md`, of
   blijft weg
-- [ ] Tests met een nep-mDNS-antwoord
+- [x] Tests met een nep-mDNS-antwoord
+
+Gebouwd op de branch `wled-zoeken` en getest met nagebootste antwoorden op de eigen pc, niet met een
+echte WLED en niet op een echt netwerk:
+
+- **Naam of IP-adres:** de naam (`<naam>.local`) is de standaard, het IP-adres de andere keuze.
+- **Windows Firewall:** er hoort geen vraag te komen, want de app opent geen vaste poort en Windows
+  laat antwoorden op een eigen multicastvraag standaard 3 seconden door. Dat volgt uit de documentatie
+  van Microsoft en is niet met een echte zoekopdracht gezien; daarom staat in `handleiding.md` ook wat
+  je doet als de vraag toch komt.
+
+Eén criterium staat nog open: **beide WLED's thuis vinden en met één klik toevoegen** (stap 9 van
+"WLED" in `ontwikkelaars.md`). Dat WLED zich meldt als `_wled._tcp`, is nagekeken in de broncode van
+WLED, nog niet op een echt apparaat.
 
 ### Risico's van dit plan
 
