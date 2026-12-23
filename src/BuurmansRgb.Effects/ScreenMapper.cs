@@ -15,8 +15,8 @@ public sealed class ScreenMapper
 
     public ScreenMapper(ScreenLayout layout, int ledCount)
     {
-        var areas = CreateAreas(layout, layout.Leds ?? ScreenLedCounts.Spread(ledCount));
-        _areas = [.. areas.Take(ledCount)];
+        var depth = layout.Depth / PercentPerUnit;
+        _areas = [.. layout.PlaceLeds(ledCount).Take(ledCount).Select(place => ToArea(place, depth))];
         _pixelAreas = new PixelArea[_areas.Length];
     }
 
@@ -82,47 +82,14 @@ public sealed class ScreenMapper
         return (first, end);
     }
 
-    private static List<ScreenArea> CreateAreas(ScreenLayout layout, ScreenLedCounts leds)
+    private static ScreenArea ToArea(ScreenLedPlace place, double depth) => place.Side switch
     {
-        var depth = layout.Depth / PercentPerUnit;
-        List<ScreenArea>[] sides =
-        [
-            CreateSide(leds.Top, gap: 0, (from, to) => new(from, 0, to, depth)),
-            CreateSide(leds.Right, gap: 0, (from, to) => new(1 - depth, from, 1, to)),
-            CreateSide(leds.Bottom, layout.BottomGap, (from, to) => new(1 - to, 1 - depth, 1 - from, 1)),
-            CreateSide(leds.Left, gap: 0, (from, to) => new(0, 1 - to, depth, 1 - from)),
-        ];
-
-        // The side that starts at a corner, going clockwise, has the number of that corner.
-        var firstSide = (int)layout.StartCorner;
-        var areas = new List<ScreenArea>();
-        for (var index = 0; index < sides.Length; index++)
-        {
-            areas.AddRange(sides[(firstSide + index) % sides.Length]);
-        }
-
-        if (!layout.IsClockwise)
-        {
-            areas.Reverse();
-        }
-
-        return areas;
-    }
-
-    // Going clockwise along the side, from 0 at its start to 1 at its end.
-    private static List<ScreenArea> CreateSide(int count, int gap, Func<double, double, ScreenArea> toArea)
-    {
-        var places = (double)count + gap;
-        var beforeGap = count / 2;
-        var areas = new List<ScreenArea>(count);
-        for (var led = 0; led < count; led++)
-        {
-            var place = led < beforeGap ? led : led + gap;
-            areas.Add(toArea(place / places, (place + 1) / places));
-        }
-
-        return areas;
-    }
+        ScreenSide.Top => new(place.From, 0, place.To, depth),
+        ScreenSide.Right => new(1 - depth, place.From, 1, place.To),
+        ScreenSide.Bottom => new(1 - place.To, 1 - depth, 1 - place.From, 1),
+        ScreenSide.Left => new(0, 1 - place.To, depth, 1 - place.From),
+        _ => throw new ArgumentOutOfRangeException(nameof(place)),
+    };
 
     private static float[] CreateLinearLight()
     {

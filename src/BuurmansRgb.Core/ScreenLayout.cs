@@ -40,4 +40,44 @@ public sealed record ScreenLayout
         && BottomGap is >= 0 and <= ScreenLedCounts.MaximumPerSide
         && Depth is >= MinDepth and <= MaxDepth
         && Smoothing is >= 0 and <= MaxSmoothing;
+
+    // In the order of the strip; ledCount only matters while Leds is null.
+    public IReadOnlyList<ScreenLedPlace> PlaceLeds(int ledCount)
+    {
+        var leds = Leds ?? ScreenLedCounts.Spread(ledCount);
+        ScreenLedPlace[][] sides =
+        [
+            PlaceSide(ScreenSide.Top, leds.Top, gap: 0),
+            PlaceSide(ScreenSide.Right, leds.Right, gap: 0),
+            PlaceSide(ScreenSide.Bottom, leds.Bottom, BottomGap),
+            PlaceSide(ScreenSide.Left, leds.Left, gap: 0),
+        ];
+        var firstSide = (int)StartCorner;
+        var places = new List<ScreenLedPlace>();
+        for (var index = 0; index < sides.Length; index++)
+        {
+            places.AddRange(sides[(firstSide + index) % sides.Length]);
+        }
+
+        if (!IsClockwise)
+        {
+            places.Reverse();
+        }
+
+        return places;
+    }
+
+    private static ScreenLedPlace[] PlaceSide(ScreenSide side, int count, int gap)
+    {
+        var length = (double)count + gap;
+        var beforeGap = count / 2;
+        var places = new ScreenLedPlace[count];
+        for (var led = 0; led < count; led++)
+        {
+            var start = led < beforeGap ? led : led + gap;
+            places[led] = new(side, start / length, (start + 1) / length);
+        }
+
+        return places;
+    }
 }
