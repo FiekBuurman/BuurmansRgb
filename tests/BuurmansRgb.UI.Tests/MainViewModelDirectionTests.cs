@@ -95,6 +95,7 @@ public sealed class MainViewModelDirectionTests
     [InlineData(EffectIds.Static, true, false)]
     [InlineData(EffectIds.Comet, true, false)]
     [InlineData(EffectIds.PerLed, true, false)]
+    [InlineData(EffectIds.Screen, true, false)]
     public async Task IsDirectionVisible_OnlyForTheEffectsThatRunOverTheLeds(string effectId, bool spread, bool visible)
     {
         var viewModel = await ConnectAsync(api => api.Lighting[""] = api.Lighting[""] with { Loop = ColorLoop.Default with { Spread = spread } });

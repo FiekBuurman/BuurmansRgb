@@ -218,6 +218,9 @@
   <data name="Effect_per-led" xml:space="preserve">
     <value>Per LED</value>
   </data>
+  <data name="Effect_screen" xml:space="preserve">
+    <value>Scherm</value>
+  </data>
   <data name="EffectDescription_static" xml:space="preserve">
     <value>Eén kleur die blijft staan.</value>
     <comment>Onder de effectkeuze op Kleur, en de hulptekst van die keuze voor een schermlezer: wat het effect doet, in gewone taal. Zo ook de andere EffectDescription_-teksten.</comment>
@@ -248,6 +251,9 @@
   </data>
   <data name="EffectDescription_per-led" xml:space="preserve">
     <value>Geef elke LED in het voorbeeld een eigen kleur.</value>
+  </data>
+  <data name="EffectDescription_screen" xml:space="preserve">
+    <value>De lampen achter je monitor nemen de kleuren van het beeld over.</value>
   </data>
   <data name="CustomEffectDescription" xml:space="preserve">
     <value>Jouw effect: {0} stappen.</value>

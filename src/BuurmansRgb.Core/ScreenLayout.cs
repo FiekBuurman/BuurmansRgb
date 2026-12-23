@@ -7,6 +7,7 @@ public sealed record ScreenLayout
     public const int MaxDepth = 50;
     public const int DefaultSmoothing = 150;
     public const int MaxSmoothing = 2000;
+    public const int MaxMonitorIdLength = 1000;
 
     public static ScreenLayout Default { get; } = new();
 
@@ -30,4 +31,13 @@ public sealed record ScreenLayout
 
     // The time constant in milliseconds.
     public int Smoothing { get; init; } = DefaultSmoothing;
+
+    public bool IsValid =>
+        MonitorId is { Length: <= MaxMonitorIdLength }
+        && MonitorName is null or { Length: <= MaxMonitorIdLength }
+        && (Leds is null || Leds.IsValid)
+        && Enum.IsDefined(StartCorner)
+        && BottomGap is >= 0 and <= ScreenLedCounts.MaximumPerSide
+        && Depth is >= MinDepth and <= MaxDepth
+        && Smoothing is >= 0 and <= MaxSmoothing;
 }

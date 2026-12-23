@@ -184,6 +184,10 @@
     <value>Per LED</value>
     <comment>Gelijk houden met Effect_per-led in src/BuurmansRgb.UI/Resources/Strings.resx: een eigen effect mag niet zo heten.</comment>
   </data>
+  <data name="Effect_screen" xml:space="preserve">
+    <value>Scherm</value>
+    <comment>Gelijk houden met Effect_screen in src/BuurmansRgb.UI/Resources/Strings.resx: een eigen effect mag niet zo heten.</comment>
+  </data>
   <data name="CustomEffectOwnName" xml:space="preserve">
     <value>{0} (eigen)</value>
     <comment>De nieuwe naam van een eigen effect uit effects.json dat heet als een ingebouwd effect, bijv. "Regenboog (eigen)".</comment>

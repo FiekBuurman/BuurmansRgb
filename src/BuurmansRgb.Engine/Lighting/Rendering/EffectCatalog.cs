@@ -22,6 +22,9 @@ internal static class EffectCatalog
         [EffectIds.Scanner] = input => new ScannerEffect(input.ColorsOf(EffectIds.Scanner)),
         [EffectIds.Fire] = input => new FireEffect(input.ColorsOf(EffectIds.Fire), seed: input.Seed),
         [EffectIds.PerLed] = input => new PerLedEffect(input.LedColors, input.Color),
+
+        // Only until it has an image: ScreenEffects gives a device its ScreenSyncEffect.
+        [EffectIds.Screen] = _ => new StaticEffect(RgbColor.Black),
     };
 
     public static IReadOnlyList<string> Ids { get; } = [.. Factories.Keys];

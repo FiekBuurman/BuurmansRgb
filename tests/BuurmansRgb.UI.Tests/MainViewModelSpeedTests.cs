@@ -45,6 +45,7 @@ public sealed class MainViewModelSpeedTests
     [Theory]
     [InlineData(EffectIds.Static, false)]
     [InlineData(EffectIds.PerLed, false)]
+    [InlineData(EffectIds.Screen, false)]
     [InlineData(EffectIds.Rainbow, true)]
     [InlineData(EffectIds.Breathing, true)]
     [InlineData(EffectIds.Wave, true)]

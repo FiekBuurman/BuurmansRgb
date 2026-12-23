@@ -52,4 +52,6 @@ internal sealed record EngineServices
     public ISettingsTransfer? SettingsTransfer { get; init; }
 
     public WledDeviceProvider? Wled { get; init; }
+
+    public IScreenFrameSource? ScreenFrames { get; init; }
 }

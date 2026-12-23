@@ -8,6 +8,7 @@ using BuurmansRgb.Engine.Power;
 using BuurmansRgb.Engine.Profiles;
 using BuurmansRgb.Engine.Programs;
 using BuurmansRgb.Engine.Restart;
+using BuurmansRgb.Engine.ScreenCapture;
 using BuurmansRgb.Engine.Settings;
 using BuurmansRgb.Engine.SettingsApp;
 using BuurmansRgb.Engine.Tray;
@@ -116,7 +117,11 @@ internal static class Program
         using var openRgb = OpenRgbDeviceProvider.ForLocalServer();
         // Disposed after the lighting, and from then on sends nothing, so each WLED goes back to its own program.
         using var wled = WledDeviceProvider.Create();
-        using var lighting = new LightingController([simulatedDevices, openRgb, wled]);
+        // Disposed after the lighting, which stops following the monitors first.
+        using var captureStarter = CaptureProcessStarter.NextToEngine();
+        using var monitorEvents = new SystemMonitorEvents();
+        using var screenFrames = new CaptureProcessFrameSource(captureStarter, monitorEvents, ScreenMonitorReader.Read);
+        using var lighting = new LightingController([simulatedDevices, openRgb, wled], screenFrames: screenFrames);
         using var simulatedDevicesSwitch = new SimulatedDevicesSwitch(simulatedDevices, lighting, openRgb);
         using var zoneLengths = new ZoneLengthKeeper(lighting);
 
@@ -199,6 +204,7 @@ internal static class Program
             OtherRgbSoftware = otherRgbSoftware,
             SettingsTransfer = host,
             Wled = wled,
+            ScreenFrames = screenFrames,
         };
 
         using var context = new TrayApplicationContext(

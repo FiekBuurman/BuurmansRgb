@@ -28,6 +28,9 @@ internal record LightingSettings
     // with a fraction too, so a direction written by hand as 45.5 is not left out.
     public double? Direction { get; set; }
 
+    // Null for the default layout.
+    public ScreenLayoutSettings? Screen { get; set; }
+
     // False for a device that is switched off.
     public bool On { get; set; } = DeviceLighting.Default.On;
 
@@ -48,6 +51,7 @@ internal record LightingSettings
             EffectColors = ReadEffectColors(),
             On = On,
             Direction = ReadDirection(Direction),
+            Screen = Screen?.ToScreenLayout(),
         };
 
     private static double ClampBrightness(double brightness) =>
@@ -91,5 +95,6 @@ internal record LightingSettings
             : null;
         On = lighting.On;
         Direction = lighting.Direction;
+        Screen = ScreenLayoutSettings.From(lighting.Screen);
     }
 }

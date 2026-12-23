@@ -20,4 +20,7 @@ internal sealed record DeviceLighting(RgbColor Color, double Brightness, string 
     public bool On { get; init; } = true;
 
     public int? Direction { get; init; }
+
+    // How the LEDs sit around a monitor, for the screen effect; null is ScreenLayout.Default.
+    public ScreenLayout? Screen { get; init; }
 }
