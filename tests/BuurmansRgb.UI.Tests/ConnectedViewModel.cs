@@ -14,7 +14,8 @@ internal static class ConnectedViewModel
     // animationEffects is "Animatie-effecten" of Windows, on without it. dialogs answers the file
     // dialogs and the questions, and gets the window of "WLED toevoegen"; without it no file is
     // chosen and nothing is asked (NoDialogs). monitorNumbers gets "Monitoren herkennen"; without it
-    // no number shows (NoMonitorNumbers).
+    // no number shows (NoMonitorNumbers). wledFinder answers Zoeken in "WLED toevoegen"; without it
+    // nothing is found (NoWledFinder).
     internal static async Task<MainViewModel> CreateAsync(
         Action<FakeEngineApi>? arrange = null,
         FakeEngineConnector? connector = null,
@@ -26,7 +27,8 @@ internal static class ConnectedViewModel
         IProcessMeter? processMeter = null,
         IClipboard? clipboard = null,
         FakeDialogs? dialogs = null,
-        IMonitorNumbers? monitorNumbers = null)
+        IMonitorNumbers? monitorNumbers = null,
+        IWledFinder? wledFinder = null)
     {
         connector ??= new FakeEngineConnector();
         var viewModel = new MainViewModel(
@@ -40,7 +42,8 @@ internal static class ConnectedViewModel
             fileDialogs: dialogs,
             confirmDialogs: dialogs,
             wledDialogs: dialogs,
-            monitorNumbers: monitorNumbers);
+            monitorNumbers: monitorNumbers,
+            wledFinder: wledFinder);
         await viewModel.ConnectCommand.ExecuteAsync(null);
         Assert.True(viewModel.IsConnected);
         return viewModel;
