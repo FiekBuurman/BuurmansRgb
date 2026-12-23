@@ -594,6 +594,83 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void Save_ScreenLayout_RoundTrips()
+    {
+        var path = _directory.File("settings.json");
+        var store = new JsonSettingsStore(path);
+        var layout = new ScreenLayout
+        {
+            MonitorId = @"\\?\DISPLAY#ABC#1",
+            MonitorName = "Links",
+            Leds = new ScreenLedCounts(40, 24, 36, 24),
+            StartCorner = ScreenCorner.TopRight,
+            IsClockwise = false,
+            BottomGap = 4,
+            Depth = 20,
+            Smoothing = 300,
+        };
+        var lighting = DeviceLighting.Default with { EffectId = EffectIds.Screen, Screen = layout };
+
+        store.Save(EngineSettings.From(LightingStates.WithDevices(DeviceLighting.Default, new Dictionary<string, DeviceLighting> { ["wled"] = lighting })));
+
+        Assert.Contains("\"startCorner\": \"topright\"", File.ReadAllText(path), StringComparison.Ordinal);
+        Assert.Equal(layout, store.LoadOrCreate().ToLightingState().For("wled").Screen);
+    }
+
+    [Fact]
+    public void Save_WithoutScreenLayout_LeavesItOutOfTheFile()
+    {
+        var path = _directory.File("settings.json");
+
+        new JsonSettingsStore(path).Save(EngineSettings.CreateDefault());
+
+        Assert.DoesNotContain("screen", File.ReadAllText(path), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("""{ "depth": 0, "smoothing": -5, "bottomGap": -1 }""", ScreenLayout.MinDepth, 0, 0)]
+    [InlineData("""{ "depth": 900, "smoothing": 99999, "bottomGap": 99999 }""", ScreenLayout.MaxDepth, ScreenLayout.MaxSmoothing, ScreenLedCounts.MaximumPerSide)]
+    [InlineData("""{ "depth": "diep", "smoothing": null, "bottomGap": [], "startCorner": "midden", "monitor": 3 }""", ScreenLayout.DefaultDepth, ScreenLayout.DefaultSmoothing, 0)]
+    [InlineData("{}", ScreenLayout.DefaultDepth, ScreenLayout.DefaultSmoothing, 0)]
+    public void LoadOrCreate_ScreenLayoutWrittenByHand_IsKeptWithinItsRange(string written, int depth, int smoothing, int bottomGap)
+    {
+        var path = _directory.File("settings.json");
+        File.WriteAllText(path, $$"""{ "devices": { "wled": { "effect": "screen", "brightness": 0.5, "screen": {{written}} } } }""");
+
+        var lighting = new JsonSettingsStore(path).LoadOrCreate().ToLightingState().For("wled");
+
+        Assert.Equal(new ScreenLayout { Depth = depth, Smoothing = smoothing, BottomGap = bottomGap }, lighting.Screen);
+        Assert.Equal(EffectIds.Screen, lighting.EffectId);
+        Assert.Equal(0.5, lighting.Brightness);
+    }
+
+    [Fact]
+    public void LoadOrCreate_WhenOnlyOneSideHasLeds_GivesTheOthersNone()
+    {
+        var path = _directory.File("settings.json");
+        File.WriteAllText(path, """{ "effect": "screen", "screen": { "top": 5000 } }""");
+
+        var lighting = new JsonSettingsStore(path).LoadOrCreate().ToDeviceLighting();
+
+        Assert.Equal(new ScreenLedCounts(ScreenLedCounts.MaximumPerSide, 0, 0, 0), lighting.Screen?.Leds);
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("\"links\"")]
+    [InlineData("[1, 2]")]
+    public void LoadOrCreate_WhenTheScreenLayoutIsNoObject_UsesTheDefaultLayout(string written)
+    {
+        var path = _directory.File("settings.json");
+        File.WriteAllText(path, $$"""{ "effect": "screen", "screen": {{written}} }""");
+
+        var lighting = new JsonSettingsStore(path).LoadOrCreate().ToDeviceLighting();
+
+        Assert.Null(lighting.Screen);
+        Assert.Equal(EffectIds.Screen, lighting.EffectId);
+    }
+
+    [Fact]
     public void Load_ZoneLengthsWrittenByHand_AreReadByDeviceAndZoneName()
     {
         var path = _directory.File("settings.json");
