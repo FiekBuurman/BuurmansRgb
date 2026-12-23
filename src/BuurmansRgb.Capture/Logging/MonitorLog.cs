@@ -30,7 +30,8 @@ internal sealed class MonitorLog(int monitorNumber, Action<string> write, TimePr
             return;
         }
 
-        if (TryWrite($"{failure.Step} failed with {ErrorCodeText.Of(failure.ErrorCode)}."))
+        var line = FormatLine($"{failure.Step} failed with {ErrorCodeText.Of(failure.ErrorCode)}.");
+        if (_log.TryWrite(write, line))
         {
             _writtenFailure = failure;
             _isWorkingWritten = false;
@@ -41,11 +42,9 @@ internal sealed class MonitorLog(int monitorNumber, Action<string> write, TimePr
     {
         if (!_isWorkingWritten)
         {
-            _isWorkingWritten = TryWrite(DescribeWorking(method));
-            if (!_isWorkingWritten)
-            {
-                return;
-            }
+            // Past the limit on purpose: there is at most one such line for every written failure.
+            write(FormatLine(DescribeWorking(method)));
+            _isWorkingWritten = true;
         }
 
         _writtenFailure = null;
@@ -63,5 +62,5 @@ internal sealed class MonitorLog(int monitorNumber, Action<string> write, TimePr
         return $"images come in with {method}, after {_failedAttempts} failed attempts in {seconds} s.";
     }
 
-    private bool TryWrite(string message) => _log.TryWrite(write, $"Monitor {monitorNumber}: {message}");
+    private string FormatLine(string message) => $"Monitor {monitorNumber}: {message}";
 }

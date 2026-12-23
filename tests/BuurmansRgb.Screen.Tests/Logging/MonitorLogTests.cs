@@ -83,8 +83,9 @@ public sealed class MonitorLogTests
 
         CaptureRounds(losses * 2);
 
-        Assert.Equal(MonitorLog.MaximumLines + 1, _lines.Count);
-        Assert.Contains("left out until", _lines.Last());
+        // The limited failures, the line about leaving out, and the recovery of every written failure.
+        Assert.Equal((MonitorLog.MaximumLines * 2) + 1, _lines.Count);
+        Assert.Single(_lines, line => line.Contains("left out until", StringComparison.Ordinal));
     }
 
     [Fact]
