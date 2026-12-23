@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuurmansRgb.Engine\BuurmansRgb.Engine.csproj" />
+    <!-- The program that captures the screen, next to the tests, for CaptureProcessStarterTests. -->
+    <ProjectReference Include="..\..\src\BuurmansRgb.Capture\BuurmansRgb.Capture.csproj" />
     <!-- The OpenRGB server in memory, so the engine is tested against the real provider. -->
     <ProjectReference Include="..\BuurmansRgb.Providers.OpenRgb.Testing\BuurmansRgb.Providers.OpenRgb.Testing.csproj" />
     <!-- A WLED on the loopback, so the engine is tested against the real WLED provider. -->
