@@ -9,22 +9,22 @@ internal static class RecoveryPolicy
     public static readonly TimeSpan FirstLostDelay = TimeSpan.FromMilliseconds(100);
 
     // failedAttempts counts the failures in a row before this one, since the last image.
-    public static RecoveryPlan GetPlan(CaptureFailure failure, int failedAttempts)
+    public static TimeSpan GetDelay(CaptureFailure failure, int failedAttempts)
     {
-        // A UAC prompt or the lock screen: the device is still fine, only the desktop is out of reach.
+        // A UAC prompt or the lock screen: the desktop is out of reach until the user is done.
         if (failure.ErrorCode == HRESULT.E_ACCESSDENIED)
         {
-            return new RecoveryPlan(ShouldReplaceDevice: false, AccessDeniedDelay);
+            return AccessDeniedDelay;
         }
 
         var isDuplicationLost = failure.ErrorCode == HRESULT.DXGI_ERROR_ACCESS_LOST
             || failure.ErrorCode == HRESULT.DXGI_ERROR_INVALID_CALL;
         if (isDuplicationLost && failure.Step == CaptureStep.AcquireFrame)
         {
-            return new RecoveryPlan(ShouldReplaceDevice: false, GetLostDelay(failedAttempts));
+            return GetLostDelay(failedAttempts);
         }
 
-        return new RecoveryPlan(ShouldReplaceDevice: true, DefaultDelay);
+        return DefaultDelay;
     }
 
     private static TimeSpan GetLostDelay(int failedAttempts)

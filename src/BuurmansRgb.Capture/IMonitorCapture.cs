@@ -14,7 +14,6 @@ internal interface IMonitorCapture : IDisposable
     // Opens what is not open yet, so after a failure the next call tries again.
     CaptureStatus Capture(TimeSpan timeout, ScreenFrame frame);
 
-    void CloseDuplication();
-
+    // The next call looks the monitor up again by its device path.
     void Close();
 }

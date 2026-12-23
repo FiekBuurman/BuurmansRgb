@@ -27,7 +27,7 @@ public sealed class CaptureSessionTests
 
         Assert.Equal(new CaptureRound(CaptureStatus.Failed, TimeSpan.Zero), lost);
         Assert.Equal(CaptureStatus.NewFrame, recovered.Status);
-        Assert.Equal(["Capture", "CloseDuplication", "Capture"], _capture.Calls);
+        Assert.Equal(["Capture", "Close", "Capture"], _capture.Calls);
         Assert.Equal([TestColors.Red], _published);
     }
 
@@ -76,14 +76,14 @@ public sealed class CaptureSessionTests
     }
 
     [Fact]
-    public void CaptureNext_WhenAccessIsDenied_WaitsAndKeepsTheDevice()
+    public void CaptureNext_WhenAccessIsDenied_WaitsAndOpensEverythingAgain()
     {
         _capture.ThenFails(CaptureStep.OpenDuplication, FakeMonitorCapture.AccessDenied);
 
         var round = _session.CaptureNext();
 
         Assert.Equal(RecoveryPolicy.AccessDeniedDelay, round.RecoveryDelay);
-        Assert.Equal("CloseDuplication", _capture.Calls.Last());
+        Assert.Equal("Close", _capture.Calls.Last());
     }
 
     [Theory]

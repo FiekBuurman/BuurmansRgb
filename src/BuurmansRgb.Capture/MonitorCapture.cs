@@ -46,17 +46,12 @@ internal sealed unsafe class MonitorCapture(string monitorDevicePath) : IMonitor
         return ShrinkHeldFrame(frameInfo.LastPresentTime, frame);
     }
 
-    public void CloseDuplication()
+    public void Close()
     {
         _shrinker?.Dispose();
         _shrinker = null;
         _duplication?.Dispose();
         _duplication = null;
-    }
-
-    public void Close()
-    {
-        CloseDuplication();
         _device?.Dispose();
         _device = null;
     }

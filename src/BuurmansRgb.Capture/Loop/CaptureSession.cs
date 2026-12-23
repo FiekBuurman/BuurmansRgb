@@ -31,17 +31,11 @@ internal sealed class CaptureSession(IMonitorCapture capture, Action<ScreenFrame
 
     private TimeSpan Recover()
     {
-        var plan = RecoveryPolicy.GetPlan(capture.LastFailure, _failedAttempts);
+        var delay = RecoveryPolicy.GetDelay(capture.LastFailure, _failedAttempts);
         _failedAttempts++;
-        if (plan.ShouldReplaceDevice)
-        {
-            capture.Close();
-        }
-        else
-        {
-            capture.CloseDuplication();
-        }
 
-        return plan.Delay;
+        // The device belongs to a Windows number and an adapter, and the monitor can have others by now.
+        capture.Close();
+        return delay;
     }
 }

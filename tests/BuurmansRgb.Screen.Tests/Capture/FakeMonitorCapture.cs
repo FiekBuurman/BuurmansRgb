@@ -73,8 +73,6 @@ internal sealed class FakeMonitorCapture : IMonitorCapture
         return _rounds.TryDequeue(out var round) ? round(frame) : CaptureStatus.Unchanged;
     }
 
-    public void CloseDuplication() => Calls.Enqueue(nameof(CloseDuplication));
-
     public void Close() => Calls.Enqueue(nameof(Close));
 
     public void Dispose() => IsDisposed = true;

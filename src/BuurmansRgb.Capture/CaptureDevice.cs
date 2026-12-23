@@ -32,8 +32,7 @@ internal sealed unsafe class CaptureDevice : IDisposable
     public static CaptureDevice? TryOpen(string monitorDevicePath, out CaptureFailure failure)
     {
         failure = default;
-        var target = DisplayTargetReader.FindTarget(monitorDevicePath);
-        var output = target is null ? null : ScreenOutput.Find(target.GdiDeviceName);
+        var output = FindOutput(monitorDevicePath);
         if (output is null)
         {
             failure = new CaptureFailure(CaptureStep.FindMonitor, HRESULT.DXGI_ERROR_NOT_FOUND);
@@ -77,5 +76,20 @@ internal sealed unsafe class CaptureDevice : IDisposable
         _context.Dispose();
         _device.Dispose();
         _output.Dispose();
+    }
+
+    private static ScreenOutput? FindOutput(string monitorDevicePath)
+    {
+        var gdiDeviceName = DisplayTargetReader.FindTarget(monitorDevicePath)?.GdiDeviceName;
+        var output = gdiDeviceName is null ? null : ScreenOutput.Find(gdiDeviceName);
+
+        // Windows can give the number to another monitor between the two searches.
+        if (output is null || DisplayTargetReader.FindTarget(monitorDevicePath)?.GdiDeviceName == gdiDeviceName)
+        {
+            return output;
+        }
+
+        output.Dispose();
+        return null;
     }
 }

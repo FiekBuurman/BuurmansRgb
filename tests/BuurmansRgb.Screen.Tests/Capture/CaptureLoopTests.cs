@@ -61,7 +61,7 @@ public sealed class CaptureLoopTests
         _capture.ThenFails(CaptureStep.OpenDuplication, FakeMonitorCapture.AccessDenied);
         var loop = new CaptureLoop(_capture, FramesPerSecond, _ => { }, _ => { });
         loop.Start();
-        await Eventually.TrueAsync(() => _capture.Calls.Contains("CloseDuplication"));
+        await Eventually.TrueAsync(() => _capture.Calls.Contains("Close"));
         var startedAt = Stopwatch.GetTimestamp();
 
         loop.Dispose();
