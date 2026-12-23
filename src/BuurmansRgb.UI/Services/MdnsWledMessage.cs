@@ -6,7 +6,7 @@ using BuurmansRgb.Core;
 namespace BuurmansRgb.UI.Services;
 
 // Anything on the network can answer, so a packet that is not right in every part gives nothing,
-// and only plain .local names and addresses of a home network get out of it.
+// and only plain .local names and private or link-local IPv4 addresses get out of it.
 internal static class MdnsWledMessage
 {
     public const int MaxLength = 9000;

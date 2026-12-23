@@ -11,7 +11,7 @@ internal sealed class MdnsWledFinder(Func<IReadOnlyList<IPAddress>> adapters, IP
     public const int MaxFound = 64;
 
     // Windows Firewall lets answers to a multicast question through for three seconds. The search
-    // is over by then, so no answer arrives that Windows would ask the user about.
+    // is over by then.
     private const int QueryCount = 3;
     private const int MulticastTimeToLive = 255;
 
@@ -58,7 +58,7 @@ internal sealed class MdnsWledFinder(Func<IReadOnlyList<IPAddress>> adapters, IP
         try
         {
             // Never bound to a port: sending gives the socket a temporary one, as with any DNS
-            // question, so Windows does not see an app that starts to listen.
+            // question.
             using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
             socket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, adapter.GetAddressBytes());
             socket.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastTimeToLive, MulticastTimeToLive);
