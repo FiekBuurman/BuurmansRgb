@@ -16,8 +16,11 @@ de stappen staan in `ontwikkelaars.md` onder "Zelf testen op echte hardware". De
 (taak 9) is getest op de eigen pc van de gebruiker.
 
 Van het plan "WLED en schermsync" is deel 1 (de WLED-koppeling) gebouwd op de branch
-`wled-koppeling` en getest met de nep-WLED; de test met de echte WLED's, de handtest helderheid
-en deel 2 t/m 5 staan nog open.
+`wled-koppeling` en getest met de nep-WLED; de test met de echte WLED's en de handtest helderheid
+staan nog open. Van deel 2 (de meting) is het proefprogramma klaar; de meting op de pc met de twee
+monitoren doet de gebruiker nog. Deel 3 (het effect Scherm) is gebouwd op de branch `schermsync`
+en getest op de ontwikkel-pc met twee nep-WLED's; de test met de echte WLED's staat nog open. Deel
+4 en 5 moeten nog gebouwd worden.
 
 ## Uitgangspunten en eisen
 
@@ -160,16 +163,20 @@ Solution-indeling:
 BuurmansRgb.slnx
 ├─ src/
 │  ├─ BuurmansRgb.Core                // modellen, interfaces, kleur-wiskunde
-│  ├─ BuurmansRgb.Effects             // Static, Breathing, Rainbow, Wave, ColorLoop, Twinkle, Comet, Scanner, Fire, PerLed, Step
+│  ├─ BuurmansRgb.Effects             // Static, Breathing, Rainbow, Wave, ColorLoop, Twinkle, Comet, Scanner, Fire, PerLed, ScreenSync, Step
 │  ├─ BuurmansRgb.Contracts           // IPC-interface, DTO's en de pipe- en RPC-opzet
 │  ├─ BuurmansRgb.Platform            // wat engine en app als Windows-proces delen: één instantie, opdrachten van een tweede start, log, datamap
+│  ├─ BuurmansRgb.Screen              // wat engine en opnameproces delen: monitoren herkennen, de berichten, het jobobject
+│  ├─ BuurmansRgb.Capture             // eigen proces met de schermopname, start alleen zolang Scherm aan staat
 │  ├─ BuurmansRgb.Providers.Simulated // nep-apparaten voor ontwikkeling
 │  ├─ BuurmansRgb.Providers.OpenRgb   // koppeling met OpenRGB SDK-server
+│  ├─ BuurmansRgb.Providers.Wled      // koppeling met WLED's over het netwerk
 │  ├─ BuurmansRgb.Engine              // tray, render-loop, IPC-server, opslag, scènes, pauze
 │  └─ BuurmansRgb.UI                  // WPF, start op verzoek, stopt bij sluiten
 ├─ tests/
-│  ├─ BuurmansRgb.<project>.Tests     // een testproject per project hierboven
+│  ├─ BuurmansRgb.<project>.Tests     // een testproject per project hierboven; Screen.Tests test ook Capture
 │  ├─ BuurmansRgb.Providers.OpenRgb.Testing // nep-OpenRGB-server, zonder eigen tests
+│  ├─ BuurmansRgb.Providers.Wled.Testing // nep-WLED, zonder eigen tests
 │  ├─ BuurmansRgb.Contracts.Testing // nep-engine (FakeEngineApi), zonder eigen tests
 │  └─ Shared                          // helpers die elk testproject meebouwt
 ├─ installer/                         // build.ps1, BuurmansRgb.iss, Sandbox-test
@@ -185,6 +192,8 @@ Doel: met gesloten UI en een statische kleur gebruikt de engine vrijwel 0% CPU, 
 | Engine, statische kleur, UI dicht | ~0% (geen timer actief) | < 50 MB |
 | Engine, statische kleur met WLED's, UI dicht | < 0,2% van één kern (keepalive elke seconde, een vraag per WLED elke 2 min) | < 50 MB |
 | Engine, animatie op 30 fps, UI dicht | < 1% | < 60 MB |
+| Engine met het effect Scherm, UI dicht | geen eigen eis (gemeten: 0,6–1,0% van één kern op 30 fps) | < 60 MB |
+| Opnameproces, twee monitoren op 30 fps | < 3% van één kern | < 80 MB |
 | UI open met live preview | geen harde eis | < 150 MB |
 
 Gemeten (Release, gesimuleerde apparaten, zonder OpenRGB; de details staan in `ontwikkelaars.md`
@@ -615,12 +624,12 @@ per WLED en herkennen dat een ander programma dezelfde WLED aanstuurt.
                                  │ named pipe
 ┌────────────────────────────────▼─────────────────────────────────────┐
 │  BuurmansRgb.Engine                                                  │
-│   Render-loop ── effect Scherm leest het laatste kleine beeld        │
-│        │                 ▲ per monitor                               │
-│        │      ┌──────────┴──────────────┐                            │
-│        │      │ Schermopname (deel 2/3: │  Desktop Duplication,      │
-│        │      │ in de engine of eigen   │  verkleind op de GPU       │
-│        │      │ proces, zie de meting)  │                            │
+│   Render-loop ── effect Scherm leest het laatste kleine beeld        │   ┌─────────────────────────┐
+│        │                 ▲ per monitor                               │   │ BuurmansRgb.Capture     │
+│        │      ┌──────────┴──────────────┐      stdout: beelden       │   │ (eigen proces)          │
+│        │      │ IScreenFrameSource      │◄───────────────────────────┼───┤ Desktop Duplication,    │
+│        │      │ start, stopt en bewaakt ├────────────────────────────┼──►│ verkleind op de GPU     │
+│        │      │ het opnameproces        │      stdin: monitoren      │   └─────────────────────────┘
 │        │      └─────────────────────────┘                            │
 │   ┌────▼───────────┐ ┌────────────────────┐ ┌──────────────────────┐ │
 │   │ Providers.     │ │ Providers.OpenRgb  │ │ Providers.Wled       │ │
@@ -644,12 +653,14 @@ Nieuwe en gewijzigde onderdelen:
 | `ScreenMapper` | `Effects` | Beeld + indeling → kleur per LED (gemiddelde van het stuk rand bij elke LED) |
 | `ScreenSyncEffect` | `Effects` | `IEffect` die het laatste beeld van zijn monitor ophaalt en met `ScreenMapper` en vloeiing (tijdconstante) de LED's vult |
 | `IScreenFrameSource` | `Core` | Levert het laatste beeld per monitor; een nepversie voor tests |
-| Schermopname | `BuurmansRgb.Capture` (nieuw) of eigen exe | Desktop Duplication per monitor, verkleinen op de GPU, monitoren herkennen |
+| Schermopname | `BuurmansRgb.Capture` (nieuw, eigen exe) | Desktop Duplication per monitor, verkleinen op de GPU, herstellen na een onderbreking |
+| Berichten en monitoren | `BuurmansRgb.Screen` (nieuw) | Wat engine en opnameproces delen: monitoren herkennen, de berichten tussen beide, het jobobject |
+| `CaptureProcessFrameSource` | `Engine` | `IScreenFrameSource` met het opnameproces erachter: starten, stoppen, bewaken, opnieuw starten |
 | Effect "Scherm" | `EffectCatalog`, `Contracts` | Nieuw effect-id; de indeling per apparaat in de verlichting van het apparaat |
 
 `Core` blijft vrij van hardware en IPC: `ScreenFrame`, `ScreenLayout` en `IScreenFrameSource` zijn
-gewone modellen; de echte opname zit in een eigen project dat alleen de engine (of de eigen exe)
-gebruikt.
+gewone modellen. De echte opname zit in een eigen proces; de engine praat er alleen via
+`IScreenFrameSource` mee, zodat een opname in de engine later in de plaats kan komen.
 
 ### Deel 1 – WLED-koppeling (`wled-koppeling`)
 
@@ -772,9 +783,9 @@ Duplication als hoofdroute. Geen van de projecten noemt cijfers voor CPU of gehe
 - **Interop:** CsWin32 maakt bij het bouwen alleen de COM-interfaces die we gebruiken, zonder pakket
   dat meegaat. Vortice.Direct3D11 en Vortice.DXGI zijn het alternatief: klein (~1,5 MB), bijgehouden
   en voor .NET 10. Silk.NET en TerraFX zijn te groot voor wat we nodig hebben.
-- **Open: in de engine of in een eigen proces.** Niemand noemt wat een Direct3D-apparaat aan
-  geheugen kost; dat moet de meting uitwijzen. De regel staat vast: de engine blijft altijd onder
-  de 60 MB (V3), anders een eigen proces. Maak het apparaat met
+- **In de engine of in een eigen proces.** Niemand noemt wat een Direct3D-apparaat aan geheugen
+  kost; dat moet de meting uitwijzen. De regel staat vast: de engine blijft altijd onder de 60 MB
+  (V3), anders een eigen proces. Voorlopig is het een eigen proces (zie deel 2). Het apparaat krijgt
   `D3D11_CREATE_DEVICE_PREVENT_INTERNAL_THREADING_OPTIMIZATIONS`, zodat de driver (bij NVIDIA
   gezien) geen eigen threadpool start.
 
@@ -821,6 +832,19 @@ budget van < 80 MB en < 3 % van één kern. Verwachting vooraf: een eigen proces
   later kan, gaat naar `docs/ideas.md`
 - [ ] Deel 3 hieronder bijgewerkt met de keuze
 
+**Voorlopige keuze (23-12-2026), nog te bevestigen met de meting op de pc met twee monitoren:**
+
+- **(a) CsWin32.** Het proefprogramma is er helemaal mee gebouwd, met beide monitoren tegelijk, en
+  er gaat geen pakket mee.
+- **(b) Een eigen proces.** Op de ontwikkel-pc (Intel UHD 630, twee monitoren van 1920 × 1080)
+  voegt Direct3D met de opname 41,7 MB toe. In de engine zou dat naar schatting 85 MB worden, boven
+  de 60 MB van V3; het eigen proces bleef daar met 67,7 MB en 0,60 % van één kern binnen zijn
+  budget. Een pc met een losse videokaart kan andere cijfers geven.
+
+Het proefprogramma en het meetscript zijn klaar en draaien op de ontwikkel-pc. Wat nog open staat
+(vertraging, games, UAC, resolutie, DRM), komt uit de meting van de gebruiker. Valt de keuze dan
+anders uit, dan hoeft alleen wat achter `IScreenFrameSource` zit te veranderen.
+
 ### Deel 3 – Schermsync (`schermsync`)
 
 **Opdracht:** Bouw de schermopname volgens de keuze van deel 2 en het effect **Scherm**. Per
@@ -850,24 +874,44 @@ volgens de foutafhandeling onder "Hoe Hyperion en HyperHDR het scherm opnemen".
 
 - [ ] Twee WLED's op twee monitoren volgen elk hun eigen scherm: een rood venster op monitor 1 en
   een blauw op monitor 2 kleurt alleen de strip van die monitor, aan de kant waar het venster staat
-- [ ] Twee apparaten op dezelfde monitor gebruiken één opname
-- [ ] De tegel Scherm staat alleen bij WLED's (ook de gesimuleerde), niet bij andere apparaten
+- [x] Twee apparaten op dezelfde monitor gebruiken één opname
+- [x] De tegel Scherm staat alleen bij WLED's (ook de gesimuleerde), niet bij andere apparaten
 - [ ] De engine blijft met Scherm aan onder de 60 MB; met een eigen proces haalt dat proces zijn
   budget (< 80 MB, < 3 % van één kern met twee monitoren op 30 fps)
-- [ ] Geen apparaat met Scherm, of gepauzeerd of vergrendeld: er loopt geen opname (geen
+- [x] Geen apparaat met Scherm, of gepauzeerd of vergrendeld: er loopt geen opname (geen
   Direct3D-apparaat, geen eigen proces)
 - [ ] Resolutie wisselen, een game op volledig scherm starten en stoppen en een monitor uit- en
   aanzetten: de sync gaat daarna vanzelf verder
-- [ ] Scènes bewaren en laden het effect Scherm met de indeling; een scène "Ambilight" kan beide
+- [x] Scènes bewaren en laden het effect Scherm met de indeling; een scène "Ambilight" kan beide
   WLED's tegelijk aanzetten
-- [ ] Tests zonder scherm: `ScreenMapper` met vaste beelden (elke zijde, beginhoek, richting,
+- [x] Tests zonder scherm: `ScreenMapper` met vaste beelden (elke zijde, beginhoek, richting,
   gat, ongelijke aantallen), vloeiing met een nepklok, starten en stoppen van de opname, 0
   allocaties per frame in het effect
-- [ ] Gemeten en genoteerd: CPU en geheugen van de engine (en van het eigen proces) met twee
+- [x] Gemeten en genoteerd: CPU en geheugen van de engine (en van het eigen proces) met twee
   monitoren op 30 en 60 fps; de engine blijft zonder Scherm binnen het prestatiebudget
-- [ ] `handleiding.md` (Scherm gebruiken, de indeling in `settings.json` tot deel 4, wat niet
+- [x] `handleiding.md` (Scherm gebruiken, de indeling in `settings.json` tot deel 4, wat niet
   werkt: DRM, een monitor in HDR-stand), `ontwikkelaars.md` en de README (één regel en een
   schermafbeelding) bijgewerkt
+
+Gebouwd op de branch `schermsync`, met de opname in een eigen proces, en getest op de ontwikkel-pc:
+de echte engine en het echte opnameproces, twee monitoren van 1920 × 1080 en twee nep-WLED's van 120
+LED's. Beide strips kregen kleuren van hun eigen monitor. Het opnameproces stopte bij uitzetten, bij
+een nagebootste vergrendelmelding en als de engine hard gestopt werd, en kwam na een crash vanzelf
+terug. Een scène zette beide strips weer op Scherm, elk op zijn eigen monitor.
+
+De meting (`ontwikkelaars.md`, "Metingen") met twee monitoren op 30 fps en de app dicht: engine
+0,64–0,99 % van één kern en hooguit 39 MB, opnameproces 0,52–0,82 % en 66 MB. Dat past in het
+budget, maar de schermen stonden meestal stil, dus met een film of game kost het opnameproces meer.
+
+Drie criteria staan nog open, omdat ze de echte opstelling thuis vragen (stappen in
+`ontwikkelaars.md` onder "Scherm"):
+
+- **Rood en blauw venster op twee WLED's:** getest met nep-WLED's en in `ScreenMapperTests`, niet
+  met een echte strip.
+- **Geheugen en CPU:** gehaald op de ontwikkel-pc, nog niet gemeten op de pc met de twee
+  monitoren.
+- **Resolutie, game, monitor uit en aan:** het herstel is alleen getest met een nepopname, niet met
+  een echte onderbreking.
 
 ### Deel 4 – Indeling instellen in de app (`schermsync-indeling`)
 
@@ -915,7 +959,7 @@ keuze.
 
 | Risico | Gevolg | Aanpak |
 | --- | --- | --- |
-| Direct3D in de engine | Geheugen van de engine boven het budget, ook na het stoppen van de opname | Meten in deel 2; zo nodig een eigen proces dat alleen draait met het effect Scherm |
+| Direct3D in de engine | Geheugen van de engine boven het budget, ook na het stoppen van de opname | Voorlopig opgelost met een eigen proces dat alleen draait met het effect Scherm; de meting op de pc met twee monitoren moet dat nog bevestigen |
 | Game op volledig scherm of UAC-vraag | Desktop Duplication verliest de opname (`ACCESS_LOST`) | Opnieuw beginnen; in deel 2 per situatie vastleggen wat werkt |
 | Beschermde video (DRM) | Zwart beeld, strip gaat uit | Niet op te lossen; uitleggen in `handleiding.md` |
 | Monitor in HDR-stand | Kleuren flets of te fel | Beide monitoren thuis staan in SDR (V2); de handleiding noemt het, tonemapping is een later idee |

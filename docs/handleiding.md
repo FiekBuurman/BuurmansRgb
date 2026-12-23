@@ -318,6 +318,8 @@ hem er in BuurmansRgb zelf bij.
   nooit iets van buiten; Windows geeft het verzenden alleen een tijdelijke poort. Bij een vaste
   kleur stuurt het de kleur elke seconde opnieuw, een paar honderd bytes; anders valt de WLED na
   2 seconden terug op zijn eigen effect.
+- **Het scherm volgen.** Zit de strip achter je monitor, dan kan hij de kleuren van het beeld
+  overnemen met het effect **Scherm** (zie "Effecten").
 - **Eén programma per WLED.** Zolang BuurmansRgb kleuren stuurt, volgt de WLED die en niet zijn
   eigen effect of preset. Laat niet ook een ander programma (Hyperion, LedFx, de sync van een
   andere WLED) kleuren naar dezelfde WLED sturen: dan springt de strip heen en weer.
@@ -487,9 +489,9 @@ schakelaar ernaast. Daaronder, van boven naar beneden:
 ![De effecttegels met Regenboog gekozen, met het vinkje voor de naam en de dikke witte rand, de zin over wat Regenboog doet, de links Importeren… en Code plakken, en eronder het blok "Geen kleur nodig"](images/effecten.png)
 
 Bovenaan Kleur staat een tegel per effect: Statisch, Ademen, Regenboog, Golf, Kleurenloop,
-Fonkelen, Komeet, Scanner, Vuur, Per LED en als laatste **Eigen effect**. Een klik op een tegel
-kiest het effect meteen; de gekozen tegel heeft een dikke witte rand en een ✓ voor de naam. Alle
-tegels zijn even groot, dus de rij verspringt niet als je een ander effect kiest; in een smal
+Fonkelen, Komeet, Scanner, Vuur, Per LED en als laatste **Eigen effect**. Kies je een WLED, dan
+staat **Scherm** er ook bij. Een klik op een tegel kiest het effect meteen; de gekozen tegel heeft
+een dikke witte rand en een ✓ voor de naam. Alle tegels zijn even groot, dus de rij verspringt niet als je een ander effect kiest; in een smal
 venster of bij grote tekst lopen ze om naar een volgende rij. Er beweegt niets op een tegel.
 
 - **Eigen effect** kiest het eigen effect dat je het laatst gebruikte (zolang de app open is), of
@@ -525,10 +527,11 @@ Onder de tegels staat van het gekozen effect een korte zin; hier staat precies w
 | Scanner | `scanner` | Een punt dat naar de laatste LED en terug gaat, zoals bij Knight Rider, 0,5 keer heen en terug per seconde, elke keer heen of terug in de volgende kleur van het effect (zonder eigen kleuren: de kleur van het apparaat); de kleur wisselt aan het eind, waar het punt omkeert; het remt af bij de uiteinden en trekt een staart die met zijn vaart meegroeit (tot een kwart van de lengte). Eén LED (een muis) licht op telkens als het punt voorbijkomt |
 | Vuur | `fire` | Vuur dat onrustig flakkert, met vlammen van een paar LED's breed: een rustige laag die twee keer per seconde verandert en een snelle die er overheen flakkert. De hitte loopt van de eerste kleur van het effect (de gloed) via de andere naar de laatste (de felste vlam); zonder eigen kleuren is dat donkerrood, rood, oranje en geel. De kleur van het apparaat doet niet mee (zoals bij Regenboog). Elk apparaat brandt op zijn eigen manier; één LED (een muis) flakkert als een kaars |
 | Per LED | `per-led` | Een eigen kleur per LED (zie "Per-LED-editor") |
+| Scherm | `screen` | Alleen bij een WLED: elke LED krijgt de gemiddelde kleur van het stuk rand van je monitor waar hij achter zit, en vloeit in 150 ms mee met het beeld (zie "Scherm" hieronder) |
 | Een eigen effect, onder zijn eigen naam | `custom:` met een code, bijv. `custom:1a2b3c4d` | Je eigen stappen, elk met één kleur of een patroon over de LED's, die in elkaar overlopen (zie "Eigen effecten") |
 
-- **Snelheid** (10–300 %, standaard 100 %) werkt alleen bij een bewegend effect; bij Statisch
-  en Per LED staat de schuif grijs. Bij een eigen effect gaan alle tijden van de stappen mee: op
+- **Snelheid** (10–300 %, standaard 100 %) werkt alleen bij een bewegend effect; bij Statisch,
+  Per LED en Scherm staat de schuif grijs. Bij een eigen effect gaan alle tijden van de stappen mee: op
   200 % duurt een stap van 2 seconden er 1. Een nieuwe snelheid gaat verder waar de animatie
   was, en apparaten die samen een nieuwe snelheid krijgen, blijven gelijk lopen.
 - **Richting** (0–359°) staat naast de snelheid, alleen bij Regenboog, Golf en een Kleurenloop
@@ -551,6 +554,33 @@ Onder de tegels staat van het gekozen effect een korte zin; hier staat precies w
   waar LED 1 van een echte fan zit en welke kant hij op telt; loopt de kleur op de fan zelf een
   andere kant op dan in het voorbeeld, draai dan de hoek bij. Een apparaat onthoudt zijn richting
   ook bij een ander effect, en een scène neemt hem mee.
+- **Scherm** laat een WLED achter je monitor de kleuren aan de rand van het beeld overnemen.
+
+  ![De pagina Kleur voor een WLED met de tegel Scherm gekozen, en eronder het blok "Welke monitor" met de keuzelijst](images/scherm.png)
+
+  - **Kiezen:** kies op Kleur de WLED; alleen dan staat de tegel er, dus niet bij "Hele huis" of
+    een ander apparaat. Ook de gesimuleerde WLED heeft hem, zodat je het zonder strip kunt zien.
+  - **Welke monitor:** in het blok onder de tegels kies je de monitor, op naam. Zonder keuze is
+    dat de hoofdmonitor van Windows, ook als je later een andere hoofdmonitor kiest. Twee WLED's
+    kunnen elk hun eigen monitor volgen, of samen dezelfde.
+  - **De plek van de LED's:** BuurmansRgb verdeelt de LED's gelijk over de vier zijden, met LED 1
+    linksonder en dan met de klok mee (naar boven, naar rechts, naar beneden en terug), gezien
+    als je voor het scherm zit. Zit je strip anders, dan stel je dat voorlopig in
+    `settings.json` in (zie `screen` bij "settings.json").
+  - **Monitor weg:** ziet Windows de gekozen monitor niet meer (losgekoppeld, en bij sommige
+    monitoren ook uitgezet), dan staat er "Monitor 'DELL U2723QE' niet gevonden. De strip blijft
+    zwart tot de monitor terug is." Je keuze blijft staan en het gaat vanzelf weer verder. Na een UAC-vraag, een andere resolutie of een spel op
+    volledig scherm hoort het ook vanzelf verder te gaan.
+  - **Wat niet werkt:** beschermde video (Netflix en andere streamingdiensten) ziet BuurmansRgb
+    vaak als zwart, dus dan gaat de strip uit. Bij een monitor in HDR-stand kunnen de kleuren flets
+    of te fel zijn. Zwarte balken om een film tellen mee als zwart.
+  - **Privacy:** de beelden blijven in het geheugen van je pc. Ze worden tot zo'n 60 × 33
+    beeldpunten verkleind en nooit bewaard of in het logbestand gezet; over het netwerk gaan alleen
+    de kleuren van de LED's, naar je WLED.
+  - **Alleen als het nodig is:** het opnemen doet een los proces, `BuurmansRgb.Capture` in
+    Taakbeheer. Het loopt alleen zolang een WLED die aan staat Scherm heeft, en stopt bij uitzetten,
+    een ander effect en pauzeren (vergrendelen, slaapstand). Valt het uit, dan start de engine het
+    opnieuw.
 - **Kleurenloop:** kies het effect, dan staan in het blok **Kleuren van de loop** onder de tegels
   de kleuren van de loop, met het mengpaneel eronder. Klik op een kleur (hij krijgt een dikke
   witte rand) en meng hieronder een nieuwe, met de hex-code, de schuiven of de vaste kleuren: het vakje
@@ -1093,6 +1123,9 @@ Een scène die je mooi vindt, kun je aan iemand anders geven, en andersom:
   van het bestand: een buurmansRgb van vóór de laag zegt dan "Dit komt uit een nieuwere versie van
   buurmansRgb. Werk buurmansRgb bij en probeer het opnieuw." in plaats van dat het niet klopt. Een
   scène zonder laag en een eigen effect leest zo'n oudere versie gewoon, als bestand en als code.
+  Voor een scène met het effect Scherm geldt hetzelfde: die heeft een versie nodig die Scherm kent.
+  Hij neemt de plek van de LED's mee, maar niet je monitor; bij de ander volgt de WLED de
+  hoofdmonitor.
   Er passen hooguit 32 eigen effecten; brengt een scène er meer mee dan er nog bij kunnen, dan
   komt er niets bij.
   Exporteren of de code kopiëren lukt niet ("Exporteren is niet gelukt.") bij een scène die een
@@ -2058,7 +2091,11 @@ staat, dan schrijft de engine het bestand een seconde later wel weg, in zijn eig
   "on": true,
   "devices": {
     "simulated-fan": { "color": "#0000FF", "brightness": 0.5, "effect": "per-led", "speed": 1 },
-    "simulated-headset": { "color": "#FF8800", "brightness": 0.8, "effect": "static", "on": false }
+    "simulated-headset": { "color": "#FF8800", "brightness": 0.8, "effect": "static", "on": false },
+    "wled:a842e3010203": {
+      "color": "#FF8800", "brightness": 1, "effect": "screen",
+      "screen": { "top": 40, "right": 22, "bottom": 36, "left": 22, "startCorner": "bottomleft", "clockwise": true, "bottomGap": 4, "depth": 10, "smoothing": 150 }
+    }
   },
   "ledColors": {
     "simulated-fan": ["#FF0000", null, "#0000FF"]
@@ -2102,6 +2139,7 @@ staat, dan schrijft de engine het bestand een seconde later wel weg, in zijn eig
 | `effectColors` | Per effect de 1–12 eigen kleuren van `twinkle`, `comet`, `scanner` en `fire`, in volgorde (bij `fire` van koud naar heet). Een effect zonder lijst (of met een lege of te lange lijst) heeft zijn standaard: de kleur van het apparaat, bij `fire` donkerrood, rood, oranje en geel. Een lijst voor een ander effect slaat de engine over |
 | `on` | `false` als het apparaat (of alles) uit staat; zonder is het aan |
 | `devices` | Per apparaat de velden hierboven, alleen voor apparaten die afwijken van de algemene waarden |
+| `screen` | Alleen bij een WLED in `devices`: de monitor en de plek van de LED's voor het effect `screen`, zie de tabel hieronder. Zonder volgt hij de hoofdmonitor, met de LED's gelijk verdeeld |
 | `ledColors` | Per apparaat een kleur per LED voor het effect `per-led`; `null`, of een LED voorbij het eind van de lijst, volgt de kleur van het apparaat |
 | `ledColorZoneLengths` | Per apparaat de lengte van elke zone (in volgorde) waarvoor die kleuren gekozen zijn, zodat ze een zone met een andere lengte volgen |
 | `overlay` | Per apparaat de laag boven het effect ("Als laag boven het effect" in de Per-LED-editor): een kleur per LED die boven elk effect blijft, of `null` voor een LED die het effect toont. Zonder (een bestand van vóór de laag) is er geen laag. Een kleur die niet te lezen is, toont daar het effect; een lijst zonder kleur of die geen lijst is, slaat de engine over, en na 4096 LED's ook de rest. Een LED voorbij het eind van het apparaat (een zone die nu korter is) toont niets van de laag, tot de zone weer langer is. Een oudere versie leest het veld niet en laat het weg als hij het bestand opnieuw schrijft |
@@ -2121,6 +2159,21 @@ staat, dan schrijft de engine het bestand een seconde later wel weg, in zijn eig
 | `customColors` | De eigen kleuren onder "Kleuren" op Kleur, in volgorde; zonder zijn er geen. Een kleur die twee keer staat, telt één keer, en van meer dan 12 tellen de eerste 12 |
 | `dismissedOtherRgbSoftware` | De andere RGB-software waarvoor je **Niet meer melden** koos, op id: `signalrgb`, `icue`, `razer`, `armourycrate`, `mysticlight`, `rgbfusion` (Gigabyte Control Center of RGB Fusion), `ghub` (Logitech G HUB) of `openrgb` (een tweede OpenRGB). Zonder krijg je bij elk programma een melding. Haal een id weg (of de hele regel) en de melding komt weer zodra de engine het programma ziet; dat geldt meteen, de engine leest het bestand opnieuw. Een id die geen tekst is, slaat de engine over |
 | `wledDevices` | De WLED's die je met **WLED toevoegen** erbij zette (zie "WLED" bij "Apparaten"): per WLED het adres zoals je het typte (`host`, een IP-adres of naam, eventueel met `:poort`), en van het laatste contact het id (`wled:` plus het MAC-adres), de naam en het aantal LED's, zodat de grijze kaart "Niet bereikbaar" zijn naam houdt. Naam en LED-aantal werkt de engine bij als ze in WLED veranderen. Weghalen haalt de WLED hier weg. Een WLED zonder `host` slaat de engine over |
+
+De velden van `screen`, allemaal weg te laten:
+
+| Veld | Betekenis |
+| --- | --- |
+| `monitor`, `monitorName` | De monitor, zoals Windows hem noemt (een lang apparaatpad), en zijn leesbare naam voor de melding. Kies hem in de app, dan vult de engine beide in. Zonder: de hoofdmonitor |
+| `top`, `right`, `bottom`, `left` | Het aantal LED's per zijde. Zonder alle vier zijn de LED's gelijk verdeeld; staat er minstens één, dan telt een zijde die ontbreekt als 0. LED's die overblijven, blijven zwart |
+| `startCorner` | De hoek waar LED 1 zit, gezien als je voor het scherm zit: `"bottomleft"` (standaard), `"topleft"`, `"topright"` of `"bottomright"` |
+| `clockwise` | `true` (standaard) als de strip met de klok mee loopt, ook gezien vanaf de voorkant; anders `false` |
+| `bottomGap` | Hoeveel LED's er midden onderaan ontbreken, bijv. voor de voet van de monitor; standaard 0 |
+| `depth` | Hoe breed de rand is die telt, in procenten van het beeld: 1–50, standaard 10 |
+| `smoothing` | Hoe rustig de kleuren meegaan, in milliseconden: 0 (direct) tot 2000, standaard 150 |
+
+Een wijziging met de hand geldt meteen, dus je ziet op de strip wat je instelt. Een getal buiten de
+grenzen wordt de dichtstbijzijnde grens, en een onbekende hoek `"bottomleft"`.
 
 - Een apparaat van OpenRGB heet bijvoorbeeld `openrgb-corsair-vengeance-pro-rgb-1a2b3c4d`: de naam
   plus een code uit de locatie en het serienummer, zodat die na een herstart dezelfde blijft.

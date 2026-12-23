@@ -33,13 +33,14 @@
   verbinding weg, een pauze, het voorbeeld dat stilstaat) en de knop die het oplost; de status
   van je apparaten staat in gewone taal, met "Herstarten" als de verbinding weg is.
 - **WLED erbij:** een LED-strip met WLED voeg je op Apparaten toe met zijn adres; hij volgt de
-  kleuren over het netwerk, net als de rest.
+  kleuren over het netwerk, net als de rest. Achter je monitor neemt hij met het effect Scherm de
+  kleuren aan de rand van het beeld over.
 - **Werkt zonder hardware:** zonder OpenRGB staan er dertien gesimuleerde apparaten klaar om mee te
   spelen.
 
-| Kleur | Per apparaat | Scènes |
-| --- | --- | --- |
-| ![Kleur: bovenaan de effecttegels, eronder de kleur mengen](docs/images/kleur.png) | ![De apparaten op Kleur als kaarten die je openklapt, het toetsenbord open met de regenboog schuin over de toetsen en de letters erop](docs/images/voorbeeld.png) | ![Scènes](docs/images/scenes.png) |
+| Kleur | Per apparaat | Scènes | Scherm |
+| --- | --- | --- | --- |
+| ![Kleur: bovenaan de effecttegels, eronder de kleur mengen](docs/images/kleur.png) | ![De apparaten op Kleur als kaarten die je openklapt, het toetsenbord open met de regenboog schuin over de toetsen en de letters erop](docs/images/voorbeeld.png) | ![Scènes](docs/images/scenes.png) | ![Scherm: een WLED volgt de rand van de gekozen monitor](docs/images/scherm.png) |
 
 ## Installeren
 

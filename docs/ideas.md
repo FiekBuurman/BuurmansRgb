@@ -243,20 +243,13 @@ uitbreidingen in `docs/bouwplan.md`.
   geluid komt zonder stuurprogramma via WASAPI loopback (`AudioClient` op het standaardapparaat),
   met een kleine FFT per frame; de opname loopt alleen zolang het effect op een apparaat staat,
   zodat de engine zonder het effect niet zwaarder wordt (testpanel 1-11-2026, Jayden en Noor)
-- Schermsync: de apparaten de kleuren van het scherm laten volgen, zoals Ambilight (de strip
-  achter de monitor de rand van het beeld, de kast de gemiddelde kleur). Het scherm samplen met
-  Desktop Duplication (`IDXGIOutputDuplication`), een paar keer per seconde en sterk verkleind, en
-  per apparaat kiezen welke rand of welk deel het volgt; ook hier alleen samplen zolang het effect
-  op een apparaat staat. Beschermde video (DRM) geeft een zwart beeld (testpanel 1-11-2026, Noor).
-  Voor WLED-strips achter de monitoren is dit uitgewerkt in "Plan: WLED en schermsync" in
-  `docs/bouwplan.md`; wat daar buiten valt, staat hieronder
 - Na schermsync voor WLED (zie het plan in `docs/bouwplan.md`):
   - Zwarte balken herkennen (film in 21:9 op een 16:9-scherm) en de rand van het beeld nemen in
     plaats van de balk
   - HDR: een monitor in HDR-stand opnemen in FP16 (`DuplicateOutput1`) met tonemapping naar
     gewone kleuren
   - Andere apparaten (kast, toetsenbord, moederbord) de gemiddelde kleur van een monitor laten
-    volgen, met dezelfde opname
+    volgen, met dezelfde opname (testpanel 1-11-2026, Noor)
   - WLED via USB (Adalight over de seriële poort), voor een WLED zonder netwerk
   - WLED-segmenten als aparte zones, zodat één WLED twee strips kan zijn
   - Kleurcorrectie per WLED (witbalans, gamma, verzadiging), omdat strips verschillend wit zijn
