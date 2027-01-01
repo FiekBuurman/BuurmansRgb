@@ -113,7 +113,7 @@ public sealed class ScreenLayoutEditorViewTests
                 .Concat(AppTheme.Descendants<Slider>(editor))
                 .ToList();
 
-            Assert.Equal(1 + 9 + 10 + 1, stops.Count);
+            Assert.Equal(1 + 9 + 10 + 2, stops.Count);
             Assert.All(stops, stop => Assert.True(PageViews.ReachedWithTab(editor, stop), $"'{AutomationProperties.GetName(stop)}' is not reached."));
         });
     }
@@ -133,6 +133,7 @@ public sealed class ScreenLayoutEditorViewTests
             Assert.Contains("Welke kant loopt de strip op?", groups);
             Assert.Contains("Vloeiing", groups);
             Assert.Contains(tree, peer => peer.GetAutomationControlType() == AutomationControlType.Slider && peer.GetName() == "Diepte");
+            Assert.Contains(tree, peer => peer.GetAutomationControlType() == AutomationControlType.Slider && peer.GetName() == "Kleurkracht");
             Assert.Equal(["Boven", "Rechts", "Onder", "Links", "Gat onderaan"], tree.OfType<ItemAutomationPeer>().Where(item => item.Item is LedCountStepperViewModel).Select(item => item.GetName()));
         });
     }
@@ -152,6 +153,23 @@ public sealed class ScreenLayoutEditorViewTests
         });
 
         Assert.Equal(Layout with { Depth = Layout.Depth + 1 }, Api.ScreenLayouts[WledId]);
+    }
+
+    [Fact]
+    public async Task ColorStrengthSlider_WhenAnArrowIsPressed_ChangesOnePercent()
+    {
+        using var viewModel = await ConnectAsync();
+
+        AppTheme.Run(panel =>
+        {
+            var editor = Show(panel, viewModel);
+            var slider = PageViews.Named<Slider>(editor, "Kleurkracht");
+            Assert.True(slider.Focus());
+
+            PageViews.Press(slider, Key.Right);
+        });
+
+        Assert.Equal(Layout with { ColorStrength = Layout.ColorStrength + 1 }, Api.ScreenLayouts[WledId]);
     }
 
     [Fact]

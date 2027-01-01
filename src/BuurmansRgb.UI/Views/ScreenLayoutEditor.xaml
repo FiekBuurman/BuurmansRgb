@@ -101,5 +101,14 @@
                                Minimum="{x:Static vm:ScreenLayoutEditorViewModel.MinDepth}" Maximum="{x:Static vm:ScreenLayoutEditorViewModel.MaxDepth}"
                                Value="{Binding Depth}" SmallChange="1" LargeChange="5" TickFrequency="1" />
         </Grid>
+        <Grid Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition MaxWidth="480" />
+            </Grid.ColumnDefinitions>
+            <views:ValueSlider x:Name="ColorStrengthSlider" Label="{x:Static res:Strings.ScreenColorStrength}"
+                               ValueText="{Binding ColorStrength, StringFormat={}{0:0}%}" HelpText="{x:Static res:Strings.ScreenColorStrengthHelp}"
+                               Minimum="0" Maximum="{x:Static vm:ScreenLayoutEditorViewModel.MaxColorStrength}"
+                               Value="{Binding ColorStrength}" SmallChange="1" LargeChange="5" TickFrequency="1" />
+        </Grid>
     </StackPanel>
 </StackPanel>

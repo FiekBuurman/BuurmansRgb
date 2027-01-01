@@ -2000,6 +2000,12 @@
   <data name="ScreenDepthHelp" xml:space="preserve">
     <value>Hoe ver vanaf de rand het beeld meetelt voor de kleur.</value>
   </data>
+  <data name="ScreenColorStrength" xml:space="preserve">
+    <value>Kleurkracht</value>
+  </data>
+  <data name="ScreenColorStrengthHelp" xml:space="preserve">
+    <value>Zit er te veel wit in de kleuren van de strip, zet hem dan hoger. De felste kleur blijft even fel.</value>
+  </data>
   <data name="NoColorHeader" xml:space="preserve">
     <value>Geen kleur nodig</value>
   </data>
