@@ -953,6 +953,11 @@ en de lopende LED in de goede volgorde naar een nep-apparaat gaan, en dat elk nu
 zijn eigen monitor staat, met het venster verborgen, op twee monitoren van 100 %. Niet getest: een
 echte strip, en monitoren met een verschillende schaal.
 
+Later erbij (`scherm-kleurcorrectie`), na de test thuis: de schuif **Kleurkracht**, in afwijking van
+V15. Op de echte strips was groen op het scherm bijna wit: WLED zet live kleuren standaard zonder
+gamma op de LED's. De gamma van WLED zelf (2.8) gaf goede kleuren maar te weinig licht, daarom laat
+BuurmansRgb de felste kleur van elke LED gelijk en verlaagt het alleen de andere twee.
+
 ### Deel 5 – WLED zoeken op het netwerk (`wled-zoeken`)
 
 **Opdracht:** In het venster "WLED toevoegen" van deel 1, naast het adresveld, een knop
