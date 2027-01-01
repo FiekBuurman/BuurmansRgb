@@ -7,6 +7,8 @@ public sealed record ScreenLayout
     public const int MaxDepth = 50;
     public const int DefaultSmoothing = 150;
     public const int MaxSmoothing = 2000;
+    public const int DefaultColorStrength = 60;
+    public const int MaxColorStrength = 100;
     public const int MaxMonitorIdLength = 1000;
 
     public static ScreenLayout Default { get; } = new();
@@ -32,6 +34,9 @@ public sealed record ScreenLayout
     // The time constant in milliseconds.
     public int Smoothing { get; init; } = DefaultSmoothing;
 
+    // Percent; 0 sends the colors of the image as they are, which look pale on an LED.
+    public int ColorStrength { get; init; } = DefaultColorStrength;
+
     public bool IsValid =>
         MonitorId is { Length: <= MaxMonitorIdLength }
         && MonitorName is null or { Length: <= MaxMonitorIdLength }
@@ -39,7 +44,8 @@ public sealed record ScreenLayout
         && Enum.IsDefined(StartCorner)
         && BottomGap is >= 0 and <= ScreenLedCounts.MaximumPerSide
         && Depth is >= MinDepth and <= MaxDepth
-        && Smoothing is >= 0 and <= MaxSmoothing;
+        && Smoothing is >= 0 and <= MaxSmoothing
+        && ColorStrength is >= 0 and <= MaxColorStrength;
 
     // In the order of the strip; ledCount only matters while Leds is null.
     public IReadOnlyList<ScreenLedPlace> PlaceLeds(int ledCount)

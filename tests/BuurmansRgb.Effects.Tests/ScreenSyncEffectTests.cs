@@ -86,6 +86,18 @@ public sealed class ScreenSyncEffectTests
         Assert.All(_leds, led => Assert.Equal(new RgbColor(expected, expected, expected), led));
     }
 
+    [Theory]
+    [InlineData(0, 110, 70)]
+    [InlineData(ScreenLayout.DefaultColorStrength, 70, 26)]
+    public void Render_WhenTheImageHasAMixedColor_FollowsTheColorStrength(int strength, byte red, byte blue)
+    {
+        var effect = CreateEffect(Layout with { ColorStrength = strength });
+
+        ShowSettled(effect, new RgbColor(110, 160, 70));
+
+        Assert.All(_leds, led => Assert.Equal(new RgbColor(red, 160, blue), led));
+    }
+
     [Fact]
     public void Render_WhenTwoMonitorsShowSomethingElse_FollowsItsOwn()
     {

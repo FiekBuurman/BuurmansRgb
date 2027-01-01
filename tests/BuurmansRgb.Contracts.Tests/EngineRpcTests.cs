@@ -37,6 +37,7 @@ public sealed class EngineRpcTests : IDisposable
         BottomGap = 4,
         Depth = 15,
         Smoothing = 300,
+        ColorStrength = 40,
     };
 
     // Lighting with every field set to something other than its default.
