@@ -29,6 +29,8 @@ internal sealed record ScreenLayoutSettings
 
     public int Smoothing { get; set; } = ScreenLayout.DefaultSmoothing;
 
+    public int ColorStrength { get; set; } = ScreenLayout.DefaultColorStrength;
+
     public static ScreenLayoutSettings? From(ScreenLayout? layout) =>
         layout is null
             ? null
@@ -45,6 +47,7 @@ internal sealed record ScreenLayoutSettings
                 BottomGap = layout.BottomGap,
                 Depth = layout.Depth,
                 Smoothing = layout.Smoothing,
+                ColorStrength = layout.ColorStrength,
             };
 
     // Every number is kept within its range, so an edited file still loads.
@@ -59,6 +62,7 @@ internal sealed record ScreenLayoutSettings
             BottomGap = ClampLeds(BottomGap),
             Depth = Math.Clamp(Depth, ScreenLayout.MinDepth, ScreenLayout.MaxDepth),
             Smoothing = Math.Clamp(Smoothing, 0, ScreenLayout.MaxSmoothing),
+            ColorStrength = Math.Clamp(ColorStrength, 0, ScreenLayout.MaxColorStrength),
         };
 
     private ScreenLedCounts? ReadLeds() =>

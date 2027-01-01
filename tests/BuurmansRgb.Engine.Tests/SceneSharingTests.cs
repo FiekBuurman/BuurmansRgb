@@ -239,6 +239,7 @@ public sealed class SceneSharingTests : IDisposable
             BottomGap = 4,
             Depth = 15,
             Smoothing = 0,
+            ColorStrength = 40,
         };
         SaveSceneOfTheWled(LightingStates.StaticLighting(Orange) with { EffectId = EffectIds.Screen, Screen = layout });
 

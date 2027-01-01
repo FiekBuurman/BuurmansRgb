@@ -608,6 +608,7 @@ public sealed class JsonSettingsStoreTests : IDisposable
             BottomGap = 4,
             Depth = 20,
             Smoothing = 300,
+            ColorStrength = 40,
         };
         var lighting = DeviceLighting.Default with { EffectId = EffectIds.Screen, Screen = layout };
 
@@ -628,18 +629,18 @@ public sealed class JsonSettingsStoreTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{ "depth": 0, "smoothing": -5, "bottomGap": -1 }""", ScreenLayout.MinDepth, 0, 0)]
-    [InlineData("""{ "depth": 900, "smoothing": 99999, "bottomGap": 99999 }""", ScreenLayout.MaxDepth, ScreenLayout.MaxSmoothing, ScreenLedCounts.MaximumPerSide)]
-    [InlineData("""{ "depth": "diep", "smoothing": null, "bottomGap": [], "startCorner": "midden", "monitor": 3 }""", ScreenLayout.DefaultDepth, ScreenLayout.DefaultSmoothing, 0)]
-    [InlineData("{}", ScreenLayout.DefaultDepth, ScreenLayout.DefaultSmoothing, 0)]
-    public void LoadOrCreate_ScreenLayoutWrittenByHand_IsKeptWithinItsRange(string written, int depth, int smoothing, int bottomGap)
+    [InlineData("""{ "depth": 0, "smoothing": -5, "bottomGap": -1, "colorStrength": -1 }""", ScreenLayout.MinDepth, 0, 0, 0)]
+    [InlineData("""{ "depth": 900, "smoothing": 99999, "bottomGap": 99999, "colorStrength": 900 }""", ScreenLayout.MaxDepth, ScreenLayout.MaxSmoothing, ScreenLedCounts.MaximumPerSide, ScreenLayout.MaxColorStrength)]
+    [InlineData("""{ "depth": "diep", "smoothing": null, "bottomGap": [], "startCorner": "midden", "monitor": 3, "colorStrength": "veel" }""", ScreenLayout.DefaultDepth, ScreenLayout.DefaultSmoothing, 0, ScreenLayout.DefaultColorStrength)]
+    [InlineData("{}", ScreenLayout.DefaultDepth, ScreenLayout.DefaultSmoothing, 0, ScreenLayout.DefaultColorStrength)]
+    public void LoadOrCreate_ScreenLayoutWrittenByHand_IsKeptWithinItsRange(string written, int depth, int smoothing, int bottomGap, int colorStrength)
     {
         var path = _directory.File("settings.json");
         File.WriteAllText(path, $$"""{ "devices": { "wled": { "effect": "screen", "brightness": 0.5, "screen": {{written}} } } }""");
 
         var lighting = new JsonSettingsStore(path).LoadOrCreate().ToLightingState().For("wled");
 
-        Assert.Equal(new ScreenLayout { Depth = depth, Smoothing = smoothing, BottomGap = bottomGap }, lighting.Screen);
+        Assert.Equal(new ScreenLayout { Depth = depth, Smoothing = smoothing, BottomGap = bottomGap, ColorStrength = colorStrength }, lighting.Screen);
         Assert.Equal(EffectIds.Screen, lighting.EffectId);
         Assert.Equal(0.5, lighting.Brightness);
     }

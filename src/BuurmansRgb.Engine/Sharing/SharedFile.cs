@@ -82,6 +82,8 @@ internal sealed record SharedScreenLayout
     public int? Depth { get; init; }
 
     public int? Smoothing { get; init; }
+
+    public int? ColorStrength { get; init; }
 }
 
 internal sealed record SharedColorLoop

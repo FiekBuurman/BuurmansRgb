@@ -297,6 +297,7 @@ internal static class SharedFileReader
             BottomGap = shared.BottomGap ?? 0,
             Depth = shared.Depth ?? ScreenLayout.DefaultDepth,
             Smoothing = shared.Smoothing ?? ScreenLayout.DefaultSmoothing,
+            ColorStrength = shared.ColorStrength ?? ScreenLayout.DefaultColorStrength,
         };
         Check(layout.IsValid, "a screen layout with a value outside its range");
         return layout;
