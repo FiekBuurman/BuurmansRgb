@@ -16,6 +16,7 @@ public sealed partial class ScreenLayoutEditorViewModel : ObservableObject
     // As a double, as a slider takes them.
     public const double MinDepth = ScreenLayout.MinDepth;
     public const double MaxDepth = ScreenLayout.MaxDepth;
+    public const double MaxColorStrength = ScreenLayout.MaxColorStrength;
 
     private int _ledCount;
 
@@ -118,6 +119,12 @@ public sealed partial class ScreenLayoutEditorViewModel : ObservableObject
         set => Change(Layout with { Depth = (int)Math.Clamp(Math.Round(value), MinDepth, MaxDepth) });
     }
 
+    public double ColorStrength
+    {
+        get => Layout.ColorStrength;
+        set => Change(Layout with { ColorStrength = (int)Math.Clamp(Math.Round(value), 0, MaxColorStrength) });
+    }
+
     internal ScreenLayout Layout { get; private set; } = ScreenLayout.Default;
 
     private ScreenLedCounts Leds => Layout.Leds ?? ScreenLedCounts.Spread(_ledCount);
@@ -179,6 +186,7 @@ public sealed partial class ScreenLayoutEditorViewModel : ObservableObject
         OnPropertyChanged(nameof(IsNormal));
         OnPropertyChanged(nameof(IsCalm));
         OnPropertyChanged(nameof(Depth));
+        OnPropertyChanged(nameof(ColorStrength));
     }
 
     private string AssignmentTextOf(int assigned)

@@ -18,6 +18,7 @@ public sealed class ScreenSyncEffect : IEffect
     private readonly string _monitorId;
     private readonly double _smoothingMilliseconds;
     private readonly ScreenMapper _mapper;
+    private readonly ColorStrength _colorStrength;
     private readonly ScreenFrame _frame = new();
     private readonly RgbColor[] _targets;
     private readonly Vector3[] _shown;
@@ -29,6 +30,7 @@ public sealed class ScreenSyncEffect : IEffect
         _monitorId = layout.MonitorId;
         _smoothingMilliseconds = layout.Smoothing;
         _mapper = new ScreenMapper(layout, ledCount);
+        _colorStrength = new ColorStrength(layout.ColorStrength);
         _targets = new RgbColor[ledCount];
         _shown = new Vector3[ledCount];
     }
@@ -76,10 +78,7 @@ public sealed class ScreenSyncEffect : IEffect
         _mapper.Map(_frame, _targets);
         foreach (ref var target in _targets.AsSpan())
         {
-            if (Math.Max(target.R, Math.Max(target.G, target.B)) <= NearBlack)
-            {
-                target = RgbColor.Black;
-            }
+            target = Math.Max(target.R, Math.Max(target.G, target.B)) <= NearBlack ? RgbColor.Black : _colorStrength.Apply(target);
         }
     }
 

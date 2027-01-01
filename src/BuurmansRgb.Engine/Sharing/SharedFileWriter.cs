@@ -125,6 +125,7 @@ internal static class SharedFileWriter
         BottomGap = layout.BottomGap,
         Depth = layout.Depth,
         Smoothing = layout.Smoothing,
+        ColorStrength = layout.ColorStrength,
     };
 
     private static SharedEffect ToShared(CustomEffect effect) => new()

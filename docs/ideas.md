@@ -252,7 +252,8 @@ uitbreidingen in `docs/bouwplan.md`.
     volgen, met dezelfde opname (testpanel 1-11-2026, Noor)
   - WLED via USB (Adalight over de seriële poort), voor een WLED zonder netwerk
   - WLED-segmenten als aparte zones, zodat één WLED twee strips kan zijn
-  - Kleurcorrectie per WLED (witbalans, gamma, verzadiging), omdat strips verschillend wit zijn
+  - Witbalans per WLED, omdat strips verschillend wit zijn (Kleurkracht regelt alleen hoeveel wit er
+    in gemengde kleuren zit, en alleen bij Scherm)
   - Windows.Graphics.Capture als terugval voor een monitor die aan een andere videokaart hangt dan
     waar de opname draait (laptops met twee videokaarten), zoals OBS dat doet
   - De dominante kleur van een stuk rand in plaats van het gemiddelde, als keuze, zoals Hyperion

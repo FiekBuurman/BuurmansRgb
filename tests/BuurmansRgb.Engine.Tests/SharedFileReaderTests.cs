@@ -261,6 +261,7 @@ public sealed class SharedFileReaderTests
         { "own colors of static", root => DeviceLighting(root)["effectColors"] = new JsonObject { ["static"] = new JsonArray("#FF0000") } },
         { "own colors empty", root => DeviceLighting(root)["effectColors"] = new JsonObject { ["comet"] = new JsonArray() } },
         { "screen depth out of range", root => DeviceLighting(root)["screen"] = new JsonObject { ["depth"] = 0 } },
+        { "screen color strength out of range", root => DeviceLighting(root)["screen"] = new JsonObject { ["colorStrength"] = ScreenLayout.MaxColorStrength + 1 } },
         { "screen with too many LEDs", root => DeviceLighting(root)["screen"] = new JsonObject { ["top"] = ScreenLedCounts.MaximumPerSide + 1 } },
         { "screen with an unknown corner", root => DeviceLighting(root)["screen"] = new JsonObject { ["startCorner"] = "middle" } },
         { "screen not an object", root => DeviceLighting(root)["screen"] = "left" },

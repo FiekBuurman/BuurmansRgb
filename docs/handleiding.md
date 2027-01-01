@@ -609,6 +609,13 @@ Onder de tegels staat van het gekozen effect een korte zin; hier staat precies w
   - **Vloeiing** zegt hoe snel de kleuren meegaan: **Vlot** (80 ms), **Normaal** (150 ms) of
     **Rustig** (300 ms). **Diepte** (1–50 %, standaard 10 %) is hoe ver vanaf de rand het beeld
     meetelt.
+  - **Kleurkracht** (0–100 %, standaard 60 %) haalt het wit uit gemengde kleuren. Een LED geeft een
+    halve waarde veel feller weer dan een monitor, dus zonder correctie (0 %) wordt gras op de strip
+    bleekgroen. Zie je te veel wit, zet hem dan hoger; zijn de kleuren te hard, zet hem dan lager. De
+    felste van rood, groen en blauw blijft per LED gelijk, en grijs, wit en zuivere kleuren veranderen
+    niet. Hoe fel de strip is, regel je met **Helderheid**. Laat in WLED bij Config → Sync Interfaces
+    het vinkje **Disable realtime gamma correction** aan staan (dat is de standaard): anders corrigeert
+    WLED nog een keer en wordt de strip donker.
   - **Meteen te zien:** elke wijziging gaat direct naar de strip en wordt vanzelf bewaard, per WLED.
     Valt de WLED weg terwijl je bezig bent, dan verdwijnt de indeling uit beeld tot hij terug is.
     Wat je daarvoor instelde, blijft bewaard; alleen een wijziging op het moment zelf kan verloren
@@ -2143,7 +2150,7 @@ staat, dan schrijft de engine het bestand een seconde later wel weg, in zijn eig
     "simulated-headset": { "color": "#FF8800", "brightness": 0.8, "effect": "static", "on": false },
     "wled:a842e3010203": {
       "color": "#FF8800", "brightness": 1, "effect": "screen",
-      "screen": { "top": 40, "right": 22, "bottom": 36, "left": 22, "startCorner": "bottomleft", "clockwise": true, "bottomGap": 4, "depth": 10, "smoothing": 150 }
+      "screen": { "top": 40, "right": 22, "bottom": 36, "left": 22, "startCorner": "bottomleft", "clockwise": true, "bottomGap": 4, "depth": 10, "smoothing": 150, "colorStrength": 60 }
     }
   },
   "ledColors": {
@@ -2221,6 +2228,7 @@ effecten); met de hand hoeft dus niet:
 | `bottomGap` | Hoeveel LED's er midden onderaan ontbreken, bijv. voor de voet van de monitor; standaard 0 |
 | `depth` | Hoe breed de rand is die telt, in procenten van het beeld: 1–50, standaard 10 |
 | `smoothing` | Hoe rustig de kleuren meegaan, in milliseconden: 0 (direct) tot 2000, standaard 150. De app kiest 80, 150 of 300; een ander getal blijft staan tot je daar iets kiest |
+| `colorStrength` | Hoeveel wit er uit gemengde kleuren gaat, in procenten: 0 (niets) tot 100, standaard 60. Zie **Kleurkracht** bij "Scherm" |
 
 Een wijziging met de hand geldt meteen, dus je ziet op de strip wat je instelt. Een getal buiten de
 grenzen wordt de dichtstbijzijnde grens, en een onbekende hoek `"bottomleft"`.

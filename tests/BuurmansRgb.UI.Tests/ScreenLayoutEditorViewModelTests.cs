@@ -144,6 +144,19 @@ public sealed class ScreenLayoutEditorViewModelTests
         Assert.Equal(expected, Assert.Single(_changes).Depth);
     }
 
+    [Theory]
+    [InlineData(24.6, 25)]
+    [InlineData(-3, 0)]
+    [InlineData(120, 100)]
+    public void ColorStrength_WhenSet_IsAWholePercentageWithinTheLimits(double value, int expected)
+    {
+        _editor.Show(ScreenLayout.Default, 100);
+
+        _editor.ColorStrength = value;
+
+        Assert.Equal(expected, Assert.Single(_changes).ColorStrength);
+    }
+
     // Another strip in WLED, or another number set there: the choices of the user stay.
     [Fact]
     public void ShowLedCount_WhenTheCountsAreSet_KeepsThemAndSaysWhatIsLeft()
